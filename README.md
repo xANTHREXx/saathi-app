@@ -49,7 +49,7 @@ she can pick a destination from the trip screen. A wrong guess would mean a fals
 
 ## Run the backend
 
-Everything runs on free tiers with no card: Supabase, OpenRouteService, and Gemini through Google AI Studio.
+Everything runs on free tiers with no card: Supabase, Ola Maps, OpenRouteService, and Gemini through Google AI Studio.
 
 ### Locally, without Docker
 
@@ -66,7 +66,7 @@ The memory store forgets everything on restart. Serve the live page with
 ```bash
 supabase link --project-ref <ref>
 supabase db push                       # tables, row-level security, hourly cleanup
-supabase secrets set SAATHI_SECRET=<long random string> ORS_API_KEY=<key> GEMINI_API_KEY=<key> GROQ_API_KEY=<key> \
+supabase secrets set SAATHI_SECRET=<long random string> OLA_MAPS_API_KEY=<key> ORS_API_KEY=<key> GEMINI_API_KEY=<key> GROQ_API_KEY=<key> \
   LIVE_PAGE_URL=https://<you>.github.io/<repo>/live/
 supabase functions deploy api --no-verify-jwt
 ```
@@ -78,7 +78,8 @@ supabase functions deploy api --no-verify-jwt
 | Variable | What it does |
 |---|---|
 | `SAATHI_SECRET` | **Required.** Key for the hashes of plates, devices and records. Keep it fixed, or community data is orphaned. |
-| `ORS_API_KEY` | Routes from [OpenRouteService](https://openrouteservice.org/) (free: 2,000 a day). Without it, no detour or late checks; long stops still work. |
+| `OLA_MAPS_API_KEY` | Routes and place search from [Ola Maps](https://maps.olakrutrim.com/) (free: 100,000 calls a month per API, no card), with auto and bike-taxi routes. The app credits Ola Maps by the route and the search box. Without it, no detour or late checks and no place search; long stops still work. Ola's terms appear to bar safety apps without its written permission: get that before real users. |
+| `ORS_API_KEY` | Routes and place search from [OpenRouteService](https://openrouteservice.org/) (free: 2,000 a day) for app versions 0.3 and older, which don't credit Ola Maps. |
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | Companion model. Set either or both: Gemini (free key from [AI Studio](https://aistudio.google.com/)) is tried first, then Groq (free key from [console.groq.com](https://console.groq.com/)). Without any key, the fixed fallback replies are used. Override models with `GEMINI_MODELS` / `GROQ_MODELS`. |
 | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODELS` | Optional: any other OpenAI-compatible provider, tried before the two above. |
 | `LIVE_PAGE_URL` | Where `docs/live/` is published. |
@@ -156,7 +157,7 @@ the companion raising the alert on "help".
 - The widget on a home screen.
 - Plate reading at night and in rain.
 - SMS delivery to a real phone.
-- A real OpenRouteService route.
+- A real Ola Maps route or place search.
 - Anything on a deployed Supabase project.
 
 ## Limits
@@ -164,8 +165,8 @@ the companion raising the alert on "help".
 - Speak-for-me translations are drafts and need a native speaker's check.
 - The reporting guide (`android/app/src/main/res/raw/guide_en.txt`) hasn't been reviewed by a qualified
   person yet.
-- Travel times from OpenRouteService assume free-flowing traffic. Road trips are scaled by 1.5, so check
-  that against real commutes.
+- Ola Maps doesn't say whether its travel times count live traffic. Check them against real commutes;
+  running late only raises a check-in once she stops getting closer, which limits the damage either way.
 - Vehicle history is only useful once many people in a city use Saathi. Until then, most plates show nothing.
 - The emergency step (a call to 112) is simulated.
 

@@ -465,7 +465,9 @@
     <string name="places_name_placeholder">Gym</string>
     <string name="places_name_problem">Give this place a name first.</string>
     <string name="places_search">Search an address or place</string>
-    <string name="places_search_note">Addresses you type are looked up with OpenRouteService.</string>
+    <string name="places_search_note">Addresses you type are looked up with Ola Maps.</string>
+    <string name="map_credit">© OpenStreetMap contributors</string>
+    <string name="map_credit_route">© OpenStreetMap contributors · Route: Ola Maps</string>
     <string name="places_clear">Clear</string>
     <string name="places_use_current">Use my current location</string>
     <string name="places_searching">Searching…</string>

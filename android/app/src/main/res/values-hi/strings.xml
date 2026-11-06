@@ -463,7 +463,9 @@
     <string name="places_name_placeholder">जिम</string>
     <string name="places_name_problem">पहले इस जगह का नाम रखें।</string>
     <string name="places_search">पता या जगह खोजें</string>
-    <string name="places_search_note">आप जो पता लिखती हैं, उसे OpenRouteService से खोजा जाता है।</string>
+    <string name="places_search_note">आप जो पता लिखती हैं, उसे Ola Maps से खोजा जाता है।</string>
+    <string name="map_credit">© OpenStreetMap योगदानकर्ता</string>
+    <string name="map_credit_route">© OpenStreetMap योगदानकर्ता · रास्ता: Ola Maps</string>
     <string name="places_clear">मिटाएँ</string>
     <string name="places_use_current">मेरी मौजूदा लोकेशन इस्तेमाल करें</string>
     <string name="places_searching">खोज रहे हैं…</string>

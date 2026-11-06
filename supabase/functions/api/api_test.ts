@@ -3,6 +3,7 @@ import { makeHandler, type Deps } from "./app.ts";
 import { chat, companionTurn, pick, providers, type Gen } from "./ai.ts";
 import { hmacWith } from "./crypto.ts";
 import { normPlate, plateKey, toPoint, vehicleSummary } from "./community.ts";
+import { decodePolyline, olaModeFor, olaPlaces, olaRoute } from "./ola.ts";
 import { places, type PlaceHit } from "./places.ts";
 import { profileFor, route, TRAFFIC_FACTOR } from "./route.ts";
 import { MemoryStore } from "./store.ts";
@@ -17,6 +18,7 @@ function app(over: Partial<Deps> = {}) {
   const deps: Deps = {
     store, hmac: h, gen: failing, aiConfigured: false,
     route: () => Promise.resolve({ points: [], duration_s: null }), places: () => Promise.resolve([]), routesConfigured: false,
+    olaRoute: () => Promise.resolve({ points: [], duration_s: null }), olaPlaces: () => Promise.resolve([]),
     livePageUrl: "https://example.github.io/saathi/live/", sample: false, now: () => clock, ...over,
   };
   const handle = makeHandler(deps);
@@ -215,7 +217,136 @@ Deno.test("placesEmptyOnErrorOrRefusal", async () => {
   assertEquals(await places("indiranagar", null, "key", refused), []);
 });
 
+// --- Ola Maps routes and places
+
+const GOOGLE_EXAMPLE = "_p~iF~ps|U_ulLnnqC_mqNvxq`@"; // the encoding's reference example, at five decimal places
+
+Deno.test("olaPolylineTakesThePrecisionThatFitsTheStart", () => {
+  assertEquals(decodePolyline(GOOGLE_EXAMPLE, { lat: 38.5, lng: -120.2 }),
+    [{ lat: 38.5, lng: -120.2 }, { lat: 40.7, lng: -120.95 }, { lat: 43.252, lng: -126.453 }]);
+  // The same characters read at six places start near (3.85, -12.02).
+  assertEquals(decodePolyline(GOOGLE_EXAMPLE, { lat: 3.85, lng: -12.02 })[0], { lat: 3.85, lng: -12.02 });
+  assertEquals(decodePolyline("", { lat: 0, lng: 0 }), []);
+});
+
+Deno.test("olaModeForEachSaathiMode", () => {
+  assertEquals(olaModeFor("auto"), "auto");
+  assertEquals(olaModeFor("CAB"), "driving");
+  assertEquals(olaModeFor("BIKE"), "bike");
+  assertEquals(olaModeFor("WALK"), "walking");
+  assertEquals(olaModeFor("BUS"), null);
+  assertEquals(olaModeFor("TRAIN"), null);
+});
+
+Deno.test("olaRouteAsksForTheModeAndAddsUpTheLegs", async () => {
+  let sent = "", method = "";
+  const fetcher = ((url: string, init: RequestInit) => {
+    sent = String(url);
+    method = String(init.method);
+    return Promise.resolve(new Response(JSON.stringify({
+      status: "OK",
+      routes: [{ legs: [{ duration: 600 }, { duration: 98.6 }], overview_polyline: GOOGLE_EXAMPLE }],
+    })));
+  }) as typeof fetch;
+  const r = await olaRoute({ from: { lat: 38.5, lng: -120.2 }, to: { lat: 43.25, lng: -126.45 }, mode: "AUTO" }, "secret-key", fetcher);
+  const u = new URL(sent);
+  assertEquals(method, "POST");
+  assertEquals(u.origin + u.pathname, "https://api.olamaps.io/routing/v1/directions");
+  assertEquals(u.searchParams.get("origin"), "38.5,-120.2");
+  assertEquals(u.searchParams.get("destination"), "43.25,-126.45");
+  assertEquals(u.searchParams.get("mode"), "auto");
+  assertEquals(u.searchParams.get("overview"), "full");
+  assertEquals(u.searchParams.get("api_key"), "secret-key");
+  assertEquals(r.points.length, 3);
+  assertEquals(r.points[0], { lat: 38.5, lng: -120.2 });
+  assertEquals(r.duration_s, 699);
+});
+
+Deno.test("olaRouteAcceptsAPolylineObject", async () => {
+  const fetcher = (() => Promise.resolve(new Response(JSON.stringify({
+    routes: [{ legs: [{ duration: 60 }], overview_polyline: { points: GOOGLE_EXAMPLE } }],
+  })))) as typeof fetch;
+  const r = await olaRoute({ from: { lat: 38.5, lng: -120.2 }, to: { lat: 43, lng: -126 }, mode: "CAB" }, "k", fetcher);
+  assertEquals(r.points.length, 3);
+  assertEquals(r.duration_s, 60);
+});
+
+Deno.test("olaRouteEmptyWithoutKeyModeOrOnError", async () => {
+  const body = { from: { lat: 1, lng: 1 }, to: { lat: 2, lng: 2 }, mode: "CAB" };
+  let called = false;
+  const spy = (() => { called = true; return Promise.resolve(new Response("{}")); }) as typeof fetch;
+  assertEquals((await olaRoute(body, undefined, spy)).points, []);
+  assertEquals((await olaRoute({ ...body, mode: "TRAIN" }, "k", spy)).points, []);
+  assertEquals((await olaRoute({ ...body, from: {} }, "k", spy)).points, []);
+  assertEquals(called, false);
+  assertEquals((await olaRoute(body, "k", spy)).points, []); // no routes in the answer
+  const broken = (() => Promise.reject(new Error("offline"))) as typeof fetch;
+  assertEquals((await olaRoute(body, "k", broken)).duration_s, null);
+  const refused = (() => Promise.resolve(new Response("quota", { status: 429 }))) as typeof fetch;
+  assertEquals((await olaRoute(body, "k", refused)).points, []);
+});
+
+Deno.test("olaPlacesParsesPredictionsAndSkipsOnesWithoutCoordinates", async () => {
+  let sent = "";
+  const fetcher = ((url: string) => {
+    sent = String(url);
+    return Promise.resolve(new Response(JSON.stringify({
+      status: "ok",
+      predictions: [
+        { description: "Indiranagar Metro, Bengaluru", structured_formatting: { main_text: "Indiranagar Metro", secondary_text: "Bengaluru, Karnataka" }, geometry: { location: { lat: 12.978, lng: 77.638 } } },
+        { description: "Hosur Road, Bengaluru", geometry: { location: { lat: 12.9, lng: 77.62 } } },
+        { description: "No coordinates", structured_formatting: { main_text: "No coordinates" } },
+      ],
+    })));
+  }) as typeof fetch;
+  const hits = await olaPlaces("  indira  ", { lat: 12.97, lng: 77.59 }, "secret-key", fetcher);
+  assertEquals(hits, [
+    { label: "Indiranagar Metro", sub: "Bengaluru, Karnataka", lat: 12.978, lng: 77.638 },
+    { label: "Hosur Road, Bengaluru", sub: "", lat: 12.9, lng: 77.62 },
+  ]);
+  const u = new URL(sent);
+  assertEquals(u.origin + u.pathname, "https://api.olamaps.io/places/v1/autocomplete");
+  assertEquals(u.searchParams.get("input"), "indira");
+  assertEquals(u.searchParams.get("location"), "12.97,77.59");
+  assertEquals(u.searchParams.get("api_key"), "secret-key");
+});
+
+Deno.test("olaPlacesShortQueryNoKeyOrError", async () => {
+  let called = false;
+  const spy = (() => { called = true; return Promise.resolve(new Response("{}")); }) as typeof fetch;
+  assertEquals(await olaPlaces("ab", null, "k", spy), []);
+  assertEquals(await olaPlaces("indira", null, undefined, spy), []);
+  assertEquals(called, false);
+  assertEquals(await olaPlaces("indira", null, "k", spy), []);
+  const refused = (() => Promise.resolve(new Response("no", { status: 403 }))) as typeof fetch;
+  assertEquals(await olaPlaces("indira", null, "k", refused), []);
+});
+
 // --- HTTP surface
+
+Deno.test("olaEndpointsPassThrough", async () => {
+  const seen: unknown[] = [];
+  const hit = { label: "Metro", sub: "Bengaluru", lat: 12.9, lng: 77.6 };
+  const a = app({
+    olaRoute: () => Promise.resolve({ points: [{ lat: 1, lng: 2 }], duration_s: 60 }),
+    olaPlaces: (q, near) => { seen.push([q, near]); return Promise.resolve([hit]); },
+  });
+  assertEquals(await (await a.call("POST", "/ola/route", {})).json(), { points: [{ lat: 1, lng: 2 }], duration_s: 60 });
+  assertEquals(await (await a.call("GET", "/ola/places?q=indira&lat=12.97&lng=77.59")).json(), { places: [hit] });
+  assertEquals(await (await a.call("GET", "/ola/places?q=ab")).json(), { places: [] });
+  assertEquals(seen, [["indira", { lat: 12.97, lng: 77.59 }]]);
+});
+
+Deno.test("olderAppVersionsStayOffOla", async () => {
+  let ola = false;
+  const a = app({
+    olaRoute: () => { ola = true; return Promise.resolve({ points: [], duration_s: null }); },
+    olaPlaces: () => { ola = true; return Promise.resolve([]); },
+  });
+  await a.call("POST", "/route", {});
+  await a.call("GET", "/places?q=indira");
+  assertEquals(ola, false);
+});
 
 Deno.test("health", async () => {
   const r = await app().call("GET", "/health");

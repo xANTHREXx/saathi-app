@@ -16,6 +16,8 @@ export interface Deps {
   route: (body: Record<string, unknown>) => Promise<Route>;
   places: (q: string, near: { lat: number; lng: number } | null) => Promise<PlaceHit[]>;
   routesConfigured: boolean;
+  olaRoute: (body: Record<string, unknown>) => Promise<Route>;
+  olaPlaces: (q: string, near: { lat: number; lng: number } | null) => Promise<PlaceHit[]>;
   livePageUrl: string;
   sample: boolean;
   /** Secret for GET /reports (the owner's dashboard). Unset or under 32 characters switches the route off. */
@@ -194,13 +196,17 @@ export function makeHandler(d: Deps) {
           history: Array.isArray(b.history) ? b.history.slice(-6).map((h) => ({ role: String(h?.role ?? ""), text: String(h?.text ?? "").slice(0, 500) })) : [],
         }, d.gen));
       }
-      if (m("POST", /^\/route$/)) return json(await d.route(await body(req)));
-      if (m("GET", /^\/places$/)) {
+      // /route and /places stay on OpenRouteService for app versions that don't credit Ola Maps (0.3 and before).
+      const ola = m("POST", /^\/ola\/route$/) || m("GET", /^\/ola\/places$/);
+      if (m("POST", /^\/route$/) || m("POST", /^\/ola\/route$/)) {
+        return json(await (ola ? d.olaRoute : d.route)(await body(req)));
+      }
+      if (m("GET", /^\/places$/) || m("GET", /^\/ola\/places$/)) {
         const q = url.searchParams.get("q") ?? "";
         const lat = url.searchParams.get("lat"), lng = url.searchParams.get("lng");
         const near = lat && lng && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? { lat: Number(lat), lng: Number(lng) } : null;
         if (q.trim().length < 3) return json({ places: [] });
-        return json({ places: await d.places(q, near) });
+        return json({ places: await (ola ? d.olaPlaces : d.places)(q, near) });
       }
 
       // --- updater & telemetry

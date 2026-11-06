@@ -4,8 +4,14 @@ import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import app.saathi.R
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -50,7 +56,7 @@ fun TripMap(s: UiState, modifier: Modifier = Modifier) {
         if (routeShown && !wasShown[0] && drawMs > 0) { draw.snapTo(0f); draw.animateTo(1f, tween(drawMs, easing = Arrive)) }
         wasShown[0] = routeShown
     }
-    Box(modifier.clipToBounds().background(scheme.surfaceContainerHigh)) {
+    BoxWithConstraints(modifier.clipToBounds().background(scheme.surfaceContainerHigh)) {
         if (here == null) {
             Canvas(Modifier.size(64.dp).align(Alignment.Center).alpha(0.18f)) { ajrakhStar(c.starOn) }
         } else {
@@ -110,6 +116,15 @@ fun TripMap(s: UiState, modifier: Modifier = Modifier) {
             0f to scheme.background.copy(alpha = 0.55f), 0.18f to scheme.background.copy(alpha = 0f),
             0.7f to scheme.background.copy(alpha = 0f), 1f to scheme.background,
         )))
+        // Credit for the map, and for the route when Ola Maps drew it: both licences ask for it to be seen.
+        if (here != null) Text(
+            stringResource(if (routeShown) R.string.map_credit_route else R.string.map_credit),
+            style = MaterialTheme.typography.labelSmall, color = c.fg2,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = maxHeight * 0.3f)
+                // On its own ground, so it reads over streets and her route alike.
+                .background(scheme.background.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
     }
 }
 

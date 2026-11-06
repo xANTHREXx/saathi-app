@@ -78,7 +78,8 @@ moves cities, and her small unreported incidents become shared evidence other wo
   Social Impact). The cup version stays at github.com/xANTHREXx/saathi.
 - v2 (from 2026-10-20): runs free with no billing account and is published as MIT open source at
   github.com/xANTHREXx/saathi-app. Backend is Supabase (project Saathi_Mumbai, ap-south-1) with
-  OpenRouteService routes; companion replies use Groq first, Gemini as fallback. The live page is on
+  Ola Maps routes and place search (OpenRouteService for 0.3 and older); companion replies use Groq first, Gemini as
+  fallback. Ola Maps needs Ola's written OK before real users, as its terms bar safety apps. The live page is on
   GitHub Pages. The Cloud Run server is in git history before that date.
 - First users get a direct APK. Not yet tried on a real phone.
 

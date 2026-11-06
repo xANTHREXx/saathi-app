@@ -6,6 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { makeHandler } from "./app.ts";
 import { chat, providers } from "./ai.ts";
 import { hmacWith } from "./crypto.ts";
+import { olaPlaces, olaRoute } from "./ola.ts";
 import { places } from "./places.ts";
 import { route } from "./route.ts";
 import { MemoryStore, PgStore } from "./store.ts";
@@ -27,6 +28,7 @@ const store = env("STORE") === "memory"
 
 const ai = providers(env);
 const orsKey = env("ORS_API_KEY");
+const olaKey = env("OLA_MAPS_API_KEY");
 
 Deno.serve(makeHandler({
   store,
@@ -36,6 +38,8 @@ Deno.serve(makeHandler({
   route: (b) => route(b, orsKey),
   places: (q, near) => places(q, near, orsKey),
   routesConfigured: Boolean(orsKey),
+  olaRoute: (b) => olaRoute(b, olaKey),
+  olaPlaces: (q, near) => olaPlaces(q, near, olaKey),
   livePageUrl: env("LIVE_PAGE_URL") || "http://localhost:8080/live/",
   sample: env("SEED_DEMO") === "true",
   reportsToken: env("REPORTS_TOKEN"),

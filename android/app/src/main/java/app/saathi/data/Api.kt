@@ -57,7 +57,7 @@ object Api {
 
     /** Expected route and travel time. Null when offline or no route is available (bus, train, no key). */
     fun route(from: Fix, to: Fix, mode: String): Route? = runCatching {
-        post("/route", """{"from":{"lat":${from.lat},"lng":${from.lng}},"to":{"lat":${to.lat},"lng":${to.lng}},"mode":${q(mode)}}""")?.let { o ->
+        post("/ola/route", """{"from":{"lat":${from.lat},"lng":${from.lng}},"to":{"lat":${to.lat},"lng":${to.lng}},"mode":${q(mode)}}""")?.let { o ->
             val pts = o["points"]!!.jsonArray.map { e -> e.jsonObject.let { Fix(it["lat"]!!.jsonPrimitive.double, it["lng"]!!.jsonPrimitive.double, 0) } }
             if (pts.size < 2) null else Route(pts, o["duration_s"]?.jsonPrimitive?.longOrNull)
         }
@@ -68,7 +68,7 @@ object Api {
     /** Address suggestions as she types. Empty when offline or nothing matches. */
     fun places(query: String, near: Fix?): List<PlaceHit> = runCatching {
         val at = near?.let { "&lat=${it.lat}&lng=${it.lng}" } ?: ""
-        get("/places?q=${URLEncoder.encode(query, "UTF-8")}$at")?.let { o ->
+        get("/ola/places?q=${URLEncoder.encode(query, "UTF-8")}$at")?.let { o ->
             o["places"]!!.jsonArray.map { e ->
                 val p = e.jsonObject
                 PlaceHit(p["label"]?.jsonPrimitive?.content ?: "", p["sub"]?.jsonPrimitive?.content ?: "",
