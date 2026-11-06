@@ -20,3 +20,32 @@ class Arrival(
         return inside >= needed && fix.t - tripStartS >= minTripS
     }
 }
+
+/**
+ * Has she stayed at one of her saved places, wherever the trip was thought to be headed? She has to have left
+ * where she started first, and to stay [dwellS], so waiting for a pickup or passing by in traffic doesn't end a trip.
+ */
+class ReachedPlace(
+    private val places: List<SavedPlace>,
+    private val radiusM: Double = 150.0,
+    private val dwellS: Long = 180,
+    private val leftStartM: Double = 500.0,
+) {
+    private var start: Fix? = null
+    private var leftStart = false
+    private var at: SavedPlace? = null
+    private var since = 0L
+
+    /** The place she has stayed at, once she has. */
+    fun add(fix: Fix): SavedPlace? {
+        val from = start ?: fix.also { start = it }
+        if (Geo.distanceM(from, fix) > leftStartM) leftStart = true
+        if (!leftStart) return null
+        val here = places.map { it to Geo.distanceM(fix, it.fix) }.filter { it.second <= radiusM }.minByOrNull { it.second }?.first
+        if (here?.label != at?.label) {
+            at = here
+            since = fix.t
+        }
+        return here?.takeIf { fix.t - since >= dwellS }
+    }
+}

@@ -1217,6 +1217,10 @@ private fun DemoPanel(settings: Settings, onChange: (Settings) -> Unit) {
             OutlinedButton(onClick = { Notifier.demoRide(ctx, "Ravi is on the way", "Auto KA 05 XY 9876 · arriving in 3 min") }) { Text("Flagged auto") }
             OutlinedButton(onClick = { Notifier.demoRide(ctx, "Trip completed", "Rate your driver") }) { Text("Ended") }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { Notifier.demoRide(ctx, "Ride started", "Enjoy your ride") }) { Text("Started") }
+            OutlinedButton(onClick = { Notifier.demoRide(ctx, "Ride cancelled!", "The driver had to cancel the ride") }) { Text("Cancelled") }
+        }
         OutlinedTextField(cityOverride, { cityOverride = it }, singleLine = true, label = { Text("Pretend I'm in (city)") })
         OutlinedButton(onClick = {
             TripState.update { it.copy(cityOverride = cityOverride.ifBlank { null },

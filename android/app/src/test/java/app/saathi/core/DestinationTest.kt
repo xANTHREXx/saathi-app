@@ -10,9 +10,28 @@ class DestinationTest {
     private val college = SavedPlace("College", 12.9352, 77.6245)
     private fun near(p: SavedPlace) = Fix(p.lat + 0.001, p.lng, 0) // about 110 m away
 
-    @Test fun twoPlacesMeansTheOtherOne() {
-        assertEquals(work, Destination.guess(near(home), listOf(home, work), emptyList()))
-        assertEquals(home, Destination.guess(near(work), listOf(home, work), emptyList()))
+    @Test fun twoPlacesAloneAreNotEnoughToGuess() {
+        // A ride from home could be going anywhere: a wrong guess means false detour and late check-ins.
+        assertNull(Destination.guess(near(home), listOf(home, work), emptyList()))
+        assertNull(Destination.guess(near(home), listOf(home, work), listOf("Home" to "Work")))
+    }
+
+    @Test fun aRegularTripIsGuessed() {
+        val past = listOf("Home" to "Work", "Home" to "Work", "Work" to "Home", "Work" to "Home")
+        assertEquals(work, Destination.guess(near(home), listOf(home, work), past))
+        assertEquals(home, Destination.guess(near(work), listOf(home, work), past))
+    }
+
+    @Test fun tripsThatEndedElsewhereCountAgainstAGuess() {
+        val past = listOf("Home" to "Work", "Home" to "Work", "Home" to null, "Home" to null, "Home" to null)
+        assertNull(Destination.guess(near(home), listOf(home, work), past))
+    }
+
+    @Test fun aTripWentWhereItEnded() {
+        val places = listOf(home, work)
+        assertEquals("Work", Destination.wentTo(work.lat, work.lng, places))
+        assertNull(Destination.wentTo(13.05, 77.70, places))
+        assertNull(Destination.wentTo(null, null, places))
     }
 
     @Test fun notAtASavedPlaceMeansNoGuess() {

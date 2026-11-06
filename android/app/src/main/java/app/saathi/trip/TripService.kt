@@ -34,6 +34,7 @@ import app.saathi.core.Mode
 import app.saathi.core.OkayPath
 import app.saathi.core.Plate
 import app.saathi.core.PowerPress
+import app.saathi.core.ReachedPlace
 import app.saathi.core.Reason
 import app.saathi.core.SavedPlace
 import app.saathi.core.TripEvent
@@ -76,6 +77,8 @@ class TripService : Service() {
         const val ACTION_GUARD = "app.saathi.GUARD"
         const val ACTION_START_TRIP = "app.saathi.START_TRIP"
         const val ACTION_STOP_TRIP = "app.saathi.STOP_TRIP"
+        const val ACTION_RIDE_STARTED = "app.saathi.RIDE_STARTED"
+        const val ACTION_RIDE_CANCELLED = "app.saathi.RIDE_CANCELLED"
         const val ACTION_HELP = "app.saathi.HELP"
         const val ACTION_WIDGET_SOS = "app.saathi.WIDGET_SOS"
         const val ACTION_OK = "app.saathi.OK"
@@ -97,6 +100,9 @@ class TripService : Service() {
         const val EXTRA_DRIVER = "driver"
         const val EXTRA_REPLAY = "replay"
         const val EXTRA_SPEED = "speed"
+        /** A ride was booked but hasn't begun: nothing to check in about until it moves. */
+        const val EXTRA_WAITING = "waiting"
+        private const val RIDE_CANCELLED_ID = 51
 
         private const val HEARTBEAT_MS = 60_000L
         /** Wired earphones send HEADSETHOOK; Bluetooth ones usually PLAY_PAUSE, or PLAY and PAUSE in turn. */
@@ -311,6 +317,8 @@ class TripService : Service() {
         when (intent?.action) {
             ACTION_START_TRIP -> startTrip(intent)
             ACTION_STOP_TRIP -> stopTrip()
+            ACTION_RIDE_STARTED -> watcher?.rideStarted(System.currentTimeMillis() / 1000)
+            ACTION_RIDE_CANCELLED -> rideCancelled()
             ACTION_HELP -> AlertManager.raise(Reason.NOTIFICATION)
             ACTION_WIDGET_SOS -> undoableHelp(Reason.WIDGET_SOS)
             ACTION_OK -> okayFromNotification()
@@ -352,7 +360,8 @@ class TripService : Service() {
         lowBattery.reset()
         arrival = null
         planJob?.cancel()
-        watcher = Watcher(mode, emptyList(), durationS = null, startedAt = tripStartedAt)
+        watcher = Watcher(mode, emptyList(), durationS = null, startedAt = tripStartedAt,
+            waitingForPickup = i.getBooleanExtra(EXTRA_WAITING, false))
         TripState.update {
             it.copy(onTrip = true, mode = mode, plate = i.getStringExtra(EXTRA_PLATE), app = i.getStringExtra(EXTRA_APP),
                 driver = i.getStringExtra(EXTRA_DRIVER), events = emptyList(), plateCheck = null,
@@ -373,6 +382,7 @@ class TripService : Service() {
             TripState.update { it.copy(tip = text) }
         }
         demoRoute = replay != null && loadDemoRoute(replay)
+        reached = if (replay == null) ReachedPlace(Store.settings(this).places) else null
         val source = if (replay != null) ReplaySource(this, replay, i.getIntExtra(EXTRA_SPEED, 30)) else FusedSource(this)
         tripJob = scope.launch {
             source.fixes().collect { fix -> onFix(fix) }
@@ -411,9 +421,16 @@ class TripService : Service() {
         if (fixes.size == 1 && !demoRoute) planFrom(fix)
         // Never mid check-in or alert: arriving doesn't answer "Are you okay?".
         val ui = TripState.now
-        if (ui.checkInEndsAtMs == null && !ui.alertActive && ui.pendingAlertEndsAtMs == null &&
-            arrival?.add(fix, fixes.first().t) == true) {
-            arrive()
+        val free = ui.checkInEndsAtMs == null && !ui.alertActive && ui.pendingAlertEndsAtMs == null
+        if (free && arrival?.add(fix, fixes.first().t) == true) {
+            ui.destLabel?.let { arrive(it) }
+            return
+        }
+        // Stayed at a saved place the trip wasn't known to be going to: same as arriving.
+        if (free) reached?.add(fix)?.let { arrive(it.label); return }
+        if (free && ui.events.isEmpty() && !AlertManager.hasTripAlerts() && watcher?.waitedOut(fix.t) == true) {
+            Log.i("Saathi", "ride never came: trip dropped")
+            stopTrip(keepRecord = false)
             return
         }
         val event = watcher?.add(fix) ?: return
@@ -440,10 +457,10 @@ class TripService : Service() {
 
     /** Set once the trip knows where it's headed. Null for "Not sure", when the trip runs until she ends it. */
     @Volatile private var arrival: Arrival? = null
+    private var reached: ReachedPlace? = null
 
-    /** She reached the place the trip was headed: the trip ends as if she tapped End, so no long-stop check-in at home. */
-    private fun arrive() {
-        val label = TripState.now.destLabel ?: return
+    /** She reached a place she saved: the trip ends as if she tapped End, so no long-stop check-in at home. */
+    private fun arrive(label: String) {
         Log.i("Saathi", "arrived at $label")
         if (Store.settings(this).arrivalText) {
             val at = System.currentTimeMillis() / 1000
@@ -456,7 +473,7 @@ class TripService : Service() {
     private fun planFrom(at: Fix) {
         val places = Store.settings(this).places
         val from = Destination.origin(at, places)
-        val past = Store.records(this).map { it.from to it.to }
+        val past = Store.records(this).map { it.from to Destination.wentTo(it.lat, it.lng, places) }
         TripState.update { it.copy(fromLabel = from?.label) }
         Destination.guess(at, places, past)?.let { plan(at, from, it) }
     }
@@ -476,7 +493,7 @@ class TripService : Service() {
         plan(at, null, to) // from where she is now, so the place-to-place cache doesn't apply
     }
 
-    /** Route from the cache, or the backend; a stale cached copy beats nothing when offline. */
+    /** Route from the backend, with today's traffic; the cached copy beats nothing when offline. */
     private fun plan(at: Fix, from: SavedPlace?, to: SavedPlace) {
         val mode = TripState.now.mode ?: Mode.WALK
         val key = from?.let { Destination.cacheKey(it.label, to.label, mode) }
@@ -484,11 +501,10 @@ class TripService : Service() {
         TripState.update { it.copy(destLabel = to.label, route = emptyList(), noRoute = false) }
         planJob?.cancel()
         planJob = scope.launch(Dispatchers.IO) {
-            val fresh = key?.let { RouteCache.get(this@TripService, it) }
-                ?: Api.route(from?.fix ?: at, to.fix, mode.name)
-                    ?.let { RouteCache.Entry(it.points, it.durationS, System.currentTimeMillis() / 1000) }
-                    ?.also { e -> key?.let { RouteCache.put(this@TripService, it, e) } }
-            val r = fresh ?: key?.let { RouteCache.stale(this@TripService, it) }
+            val fresh = Api.route(from?.fix ?: at, to.fix, mode.name)
+                ?.let { RouteCache.Entry(it.points, it.durationS, System.currentTimeMillis() / 1000) }
+                ?.also { e -> key?.let { RouteCache.put(this@TripService, it, e) } }
+            val r = fresh ?: key?.let { RouteCache.get(this@TripService, it) }
             if (r == null) {
                 TripState.update { it.copy(noRoute = true) }
                 return@launch
@@ -514,16 +530,41 @@ class TripService : Service() {
         true
     }.getOrDefault(false)
 
-    private fun stopTrip() {
+    /**
+     * Cancelled before the ride moved: there was no trip, so nothing is kept. Once it's moving, a cancellation
+     * doesn't stop the watching: a driver can cancel with her still in the vehicle. She ends the trip herself.
+     */
+    private fun rideCancelled() {
+        val ui = TripState.now
+        if (!ui.onTrip) return
+        if (watcher?.waiting == true && ui.events.isEmpty() && !ui.alertActive && !AlertManager.hasTripAlerts()) {
+            Log.i("Saathi", "ride cancelled before pickup: trip dropped")
+            stopTrip(keepRecord = false)
+            return
+        }
+        Log.i("Saathi", "ride cancelled mid-trip: still watching")
+        val text = getString(R.string.ride_cancelled_text)
+        val n = android.app.Notification.Builder(this, "alert")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(getString(R.string.ride_cancelled_title, ui.app ?: getString(R.string.ride_cancelled_app)))
+            .setContentText(text)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+            .build()
+        getSystemService(NotificationManager::class.java).notify(RIDE_CANCELLED_ID, n)
+    }
+
+    private fun stopTrip(keepRecord: Boolean = true) {
         tripJob?.cancel(); tripJob = null
         planJob?.cancel(); planJob = null
+        getSystemService(NotificationManager::class.java).cancel(RIDE_CANCELLED_ID)
         val ui = TripState.now
-        if (ui.onTrip) {
+        if (ui.onTrip && keepRecord) {
             saveRecord(ui)
             app.saathi.data.TelemetryManager.flush(this) // send what the trip queued while she has signal
         }
         watcher = null
         arrival = null
+        reached = null
         stopGestures()
         TripState.update { it.copy(onTrip = false, mode = null, plate = null, app = null, driver = null,
             fromLabel = null, destLabel = null, route = emptyList(), noRoute = false, vehicleNote = null) }

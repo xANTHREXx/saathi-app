@@ -281,6 +281,8 @@ object AlertManager {
         }
     }
 
+    /** An alert went out during this trip, so it has something worth keeping in its record. */
+    fun hasTripAlerts(): Boolean = alertEntries.isNotEmpty() || alertLog.isNotEmpty()
     fun takeAlertLog(): List<String> = alertLog.toList().also { alertLog.clear() }
     fun takeAlertEntries(): List<AlertLogEntry> = alertEntries.toList().also { alertEntries.clear() }
     fun recordingFile() = recorder.file

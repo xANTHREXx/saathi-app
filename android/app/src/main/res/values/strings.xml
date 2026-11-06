@@ -23,9 +23,9 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Home: ready, status and mode chips -->
-    <string name="ready_title_rides">Uber, Ola and Rapido rides start on their own</string>
+    <string name="ready_title_rides">Uber, Ola, Rapido and Namma Yatri rides start on their own</string>
     <string name="ready_title_manual">How are you travelling?</string>
-    <string name="home_ready_snackbar">Saathi is ready. Uber, Ola and Rapido trips start on their own.</string>
+    <string name="home_ready_snackbar">Saathi is ready. Uber, Ola, Rapido and Namma Yatri trips start on their own.</string>
     <string name="status_ready">Watching is on. Location, texts and check-ins are ready.</string>
     <string name="status_fix">Fix</string>
     <string name="perm_off_location">Location is off. Saathi can\'t see your trip.</string>
@@ -308,7 +308,7 @@
     <string name="ready_working">Keeps working</string>
     <string name="ready_working_ok">Location, texts and check-ins are on</string>
     <string name="ready_rides">Ride apps start trips</string>
-    <string name="ready_rides_on">Uber, Ola and Rapido trips start on their own</string>
+    <string name="ready_rides_on">Uber, Ola, Rapido and Namma Yatri trips start on their own</string>
     <string name="ready_places_none">Add home or work to catch detours</string>
     <string name="ready_state_set">Ready</string>
     <string name="ready_state_unset">Not set yet</string>
@@ -399,9 +399,9 @@
     <string name="perm_background">Keep running in the background</string>
     <string name="perm_background_why">So Android doesn\'t stop Saathi mid-trip.</string>
     <string name="perm_background_never">Off a trip, it only waits for you to ask for help. It does not follow your location</string>
-    <string name="perm_rides">Notice Uber, Ola and Rapido rides</string>
+    <string name="perm_rides">Notice Uber, Ola, Rapido and Namma Yatri rides</string>
     <string name="perm_rides_why">Trips start on their own when a ride is booked.</string>
-    <string name="perm_rides_never">Only looks at Uber, Ola and Rapido ride notifications. Ignores everything else</string>
+    <string name="perm_rides_never">Only looks at Uber, Ola, Rapido and Namma Yatri ride notifications. Ignores everything else</string>
     <string name="perm_microphone">Microphone</string>
     <string name="perm_microphone_why">Records only after help is raised.</string>
     <string name="perm_microphone_never">Records only after help is raised. Listens only while you hold the talk button on Call Saathi</string>
@@ -446,7 +446,7 @@
 
     <!-- Setup: places -->
     <string name="places_title">Places you go often</string>
-    <string name="places_hint_setup">With two places, Saathi knows where a trip from one is going and notices detours. You can skip this.</string>
+    <string name="places_hint_setup">Saathi ends a trip when you reach one of these, and learns your regular trips so it can notice detours. You can skip this.</string>
     <string name="place_home">Home</string>
     <string name="place_work">Work</string>
     <string name="place_college">College</string>
@@ -484,7 +484,7 @@
     <string name="rules_lane_saathi_title">Saathi asks you first · only if you don\'t answer</string>
     <string name="rules_saathi_subtitle">Rings for %1$d seconds. If you don\'t answer, your contacts are texted.</string>
     <string name="rules_trigger_long_stop">Ride stops for unusually long</string>
-    <string name="rules_trigger_off_route">Ride leaves the expected route</string>
+    <string name="rules_trigger_off_route">Ride heads away from where you\'re going</string>
     <string name="rules_trigger_late">Ride is taking much longer than expected</string>
     <string name="rules_trigger_check_on_me">Scheduled Check on me timer ends</string>
     <string name="rules_lane_plain_title">Also a plain text, not an alert</string>
@@ -518,8 +518,8 @@
     <string name="how_sit_stop_title">Ride stops on a dark stretch</string>
     <string name="how_sit_stop_saathi">After a long stop, Saathi rings and counts down for 10 seconds.</string>
     <string name="how_sit_stop_you">Tap \"I\'m okay\" to clear it, or let the timer run out to alert your contacts.</string>
-    <string name="how_sit_route_title">Ride leaves the expected route</string>
-    <string name="how_sit_route_saathi">Saathi notices you turned off and asks if you are okay.</string>
+    <string name="how_sit_route_title">Ride heads away from where you\'re going</string>
+    <string name="how_sit_route_saathi">Saathi notices you are getting farther away and asks if you are okay.</string>
     <string name="how_sit_route_you">If you took a different way on purpose, tap \"I\'m okay\".</string>
     <string name="how_sit_check_title">Walking home and feeling uneasy</string>
     <string name="how_sit_check_saathi">Check on me starts a countdown and asks if you reached safely.</string>
@@ -589,6 +589,9 @@
     <string name="plate_record_body_read">Saathi adds it to this trip and to any alert.</string>
     <string name="plate_use">Use this plate</string>
     <string name="plate_retake">Scan again</string>
+    <string name="ride_cancelled_title">%1$s says this ride was cancelled</string>
+    <string name="ride_cancelled_app">Your ride app</string>
+    <string name="ride_cancelled_text">Saathi keeps watching until you end the trip.</string>
     <string name="plate_notif_title">Your ride is here. Check the plate</string>
     <string name="plate_notif_text">Scan the number plate and Saathi will compare it with %1$s.</string>
     <string name="plate_notif_text_booking">Scan the number plate and Saathi will compare it with your booking.</string>
