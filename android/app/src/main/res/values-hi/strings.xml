@@ -227,6 +227,14 @@
     <string name="activity_reason_checkin">आपने चेक-इन का जवाब नहीं दिया</string>
     <string name="activity_reason_plate">नंबर प्लेट मेल नहीं खाई</string>
     <string name="activity_reason_unknown">मदद माँगी गई</string>
+    <string name="activity_reason_checkin_cause">Saathi ने हाल पूछा तो जवाब नहीं आया: %1$s</string>
+    <string name="activity_checkin_title">Saathi ने आपका हाल पूछा</string>
+    <string name="activity_why">क्यों: %1$s</string>
+    <string name="activity_checkin_no_answer">जवाब नहीं आया, कॉन्टैक्ट को मैसेज गया</string>
+    <string name="activity_checked_on_you">हाल पूछा: %1$s</string>
+    <string name="trips_checkin">%1$s · Saathi ने हाल पूछा: %2$s।</string>
+    <string name="trips_checkin_okay">%1$s · Saathi ने हाल पूछा: %2$s। आपने %3$s पर कहा कि आप ठीक हैं।</string>
+    <string name="trips_checkin_alerted">%1$s · Saathi ने हाल पूछा: %2$s। जवाब नहीं आया, इसलिए आपके कॉन्टैक्ट को मैसेज गया।</string>
     <string name="trips_sealed">सील · फ़िंगरप्रिंट</string>
     <string name="trips_evidence_location">लोकेशन लॉग</string>
     <string name="trips_evidence_audio">ऑडियो %1$s</string>

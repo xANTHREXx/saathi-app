@@ -76,6 +76,7 @@ import androidx.compose.material.icons.rounded.ElectricRickshaw
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.RecordVoiceOver
@@ -145,6 +146,8 @@ import app.saathi.alert.AlertManager
 import app.saathi.alert.Notifier
 import app.saathi.core.Reason
 import app.saathi.data.ALERT_RECORD
+import app.saathi.data.CHECKIN_RECORD
+import app.saathi.data.CheckInEntry
 import app.saathi.data.IntroRecord
 import app.saathi.data.Settings
 import app.saathi.BuildConfig
@@ -901,6 +904,7 @@ private sealed interface Happening { val atMs: Long }
 private class TripHappening(val r: TripRecord) : Happening { override val atMs = r.createdAt * 1000 }
 private class AlertHappening(val r: TripRecord) : Happening { override val atMs = r.createdAt * 1000 }
 private class IntroHappening(val i: IntroRecord) : Happening { override val atMs = i.at * 1000 }
+private class CheckInHappening(val r: TripRecord) : Happening { override val atMs = r.createdAt * 1000 }
 
 /**
  * Everything Saathi did for her, newest first, under a heading per day: trips, alerts raised with no trip running,
@@ -914,7 +918,9 @@ private fun ActivityTab() {
     var refresh by remember { mutableIntStateOf(0) }
     // Re-read when an alert or trip starts or ends, so what just happened shows without leaving the tab.
     val items = remember(refresh, s.alertActive, s.onTrip, s.told, s.smsFailed) {
-        (Store.records(ctx).map { if (it.mode == ALERT_RECORD) AlertHappening(it) else TripHappening(it) } +
+        (Store.records(ctx).map {
+            when (it.mode) { ALERT_RECORD -> AlertHappening(it); CHECKIN_RECORD -> CheckInHappening(it); else -> TripHappening(it) }
+        } +
             Store.intros(ctx).map { IntroHappening(it) }).sortedByDescending { it.atMs }
     }
     // The newest alert record with no end yet is the one still going, if one is.
@@ -938,7 +944,9 @@ private fun ActivityTab() {
         label = "activity",
     ) { caseId ->
         val record = caseId?.let { id ->
-            items.firstNotNullOfOrNull { h -> when (h) { is TripHappening -> h.r; is AlertHappening -> h.r; else -> null }?.takeIf { it.caseId == id } }
+            items.firstNotNullOfOrNull { h ->
+                when (h) { is TripHappening -> h.r; is AlertHappening -> h.r; is CheckInHappening -> h.r; else -> null }?.takeIf { it.caseId == id }
+            }
         }
         if (record != null) RecordPage(
             record, live = record.caseId == liveAlert, onBack = { open = null },
@@ -968,6 +976,7 @@ private fun ActivityList(items: List<Happening>, liveAlert: String?, scroll: and
                     is TripHappening -> TripRow(h.r) { onOpen(h.r.caseId) }
                     is AlertHappening -> AlertRow(h.r, live = h.r.caseId == liveAlert) { onOpen(h.r.caseId) }
                     is IntroHappening -> IntroRow(h.i)
+                    is CheckInHappening -> CheckInRow(h.r) { onOpen(h.r.caseId) }
                 }
                 if (i < list.lastIndex) HorizontalDivider(thickness = 1.dp, color = c.hair, modifier = Modifier.padding(start = 54.dp))
             }
@@ -1035,7 +1044,33 @@ private fun alertOutcome(r: TripRecord, live: Boolean): Pair<String, Color> {
         live -> stringResource(R.string.activity_live_short)
         else -> null
     }
-    return listOfNotNull(first, then).joinToString(" · ") to when { told.isEmpty() -> c.help; live -> c.alum; else -> c.fg2 }
+    // A missed check-in says what made Saathi ring, so the alert isn't a mystery later.
+    val why = r.alertEntries.firstNotNullOfOrNull { it.cause }?.let { stringResource(R.string.activity_why, ctx.eventText(it)) }
+    return listOfNotNull(why, first, then).joinToString(" · ") to when { told.isEmpty() -> c.help; live -> c.alum; else -> c.fg2 }
+}
+
+/** What made Saathi ring, and how it ended: "Why: stopped 5 min · okay at 9:43 pm". */
+@Composable
+private fun checkInSummary(e: CheckInEntry): String {
+    val ctx = LocalContext.current
+    val end = when {
+        e.alerted -> stringResource(R.string.activity_checkin_no_answer)
+        e.answeredAt != null -> stringResource(R.string.activity_okay_short, ctx.clockTime(e.answeredAt * 1000))
+        else -> null
+    }
+    return listOfNotNull(stringResource(R.string.activity_why, ctx.eventText(e.cause)), end).joinToString(" · ")
+}
+
+/** A check-in she answered with no trip running (the "Check on me" timer): why it rang, and when she said okay. */
+@Composable
+private fun CheckInRow(r: TripRecord, onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    val c = Saathi.colors
+    HappeningRow(
+        marker = { Marker(Icons.Rounded.NotificationsActive, c.alum.copy(alpha = 0.2f), c.alum) },
+        title = stringResource(R.string.activity_checkin_title), time = ctx.clockTime(r.createdAt * 1000),
+        summary = r.checkIns.firstOrNull()?.let { checkInSummary(it) }, summaryColor = c.fg2, onClick = onClick,
+    )
 }
 
 @Composable
@@ -1044,10 +1079,14 @@ private fun TripRow(r: TripRecord, onClick: () -> Unit) {
     val c = Saathi.colors
     val mode = runCatching { Mode.valueOf(r.mode) }.getOrNull()
     val alerts = r.alertEntries.ifEmpty { r.alerts.mapNotNull { app.saathi.data.legacyAlertEntry(it) } }
-    // An alert on the trip is the thing to see; otherwise what the watcher noticed.
-    val (summary, color) = if (alerts.isNotEmpty()) alertOutcome(r.copy(alertEntries = alerts), live = false)
-    else (r.eventItems.map { ctx.eventText(it) }.ifEmpty { r.events }).take(2).joinToString(" · ") { it.capitalised() }
-        .ifEmpty { null }.let { it to c.fg2 }
+    // An alert on the trip is the thing to see; then why Saathi rang; on older records, what the watcher noticed.
+    val (summary, color) = when {
+        alerts.isNotEmpty() -> alertOutcome(r.copy(alertEntries = alerts), live = false)
+        r.checkIns.isNotEmpty() -> stringResource(R.string.activity_checked_on_you,
+            r.checkIns.take(2).joinToString(", ") { ctx.eventText(it.cause) }) to c.alum
+        else -> (r.eventItems.map { ctx.eventText(it) }.ifEmpty { r.events }).take(2).joinToString(" · ") { it.capitalised() }
+            .ifEmpty { null } to c.fg2
+    }
     HappeningRow(
         marker = { Marker(modeIcon(mode), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) },
         title = mode?.let { stringResource(modeNameRes(it)) } ?: r.mode, time = ctx.clockTime(r.createdAt * 1000),
@@ -1089,8 +1128,11 @@ private fun RecordPage(r: TripRecord, live: Boolean, onBack: () -> Unit, onGuide
     val ctx = LocalContext.current
     val isAlert = r.mode == ALERT_RECORD
     val mode = runCatching { Mode.valueOf(r.mode) }.getOrNull()
-    val title = if (isAlert) stringResource(alertReasonRes(r.alertEntries.firstOrNull()?.reason))
-        else mode?.let { stringResource(modeNameRes(it)) } ?: r.mode
+    val title = when {
+        isAlert -> stringResource(alertReasonRes(r.alertEntries.firstOrNull()?.reason))
+        r.mode == CHECKIN_RECORD -> stringResource(R.string.activity_checkin_title)
+        else -> mode?.let { stringResource(modeNameRes(it)) } ?: r.mode
+    }
     val alerts = r.alertEntries.ifEmpty { r.alerts.mapNotNull { app.saathi.data.legacyAlertEntry(it) } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 24.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1103,9 +1145,26 @@ private fun RecordPage(r: TripRecord, live: Boolean, onBack: () -> Unit, onGuide
                 r.plate?.let { PlateText(it) }
             }
             Spacer(Modifier.height(4.dp))
-            (r.eventItems.map { ctx.eventText(it) }.ifEmpty { r.events }).forEach { Text(it.capitalised(), style = MaterialTheme.typography.bodyLarge) }
+            // Each time Saathi rang: when, why, and how it ended. Older records only kept what the watcher noticed.
+            if (r.checkIns.isNotEmpty()) r.checkIns.forEach { e ->
+                val at = ctx.clockTime(e.at * 1000)
+                Text(
+                    when {
+                        e.alerted -> stringResource(R.string.trips_checkin_alerted, at, ctx.eventText(e.cause))
+                        e.answeredAt != null -> stringResource(R.string.trips_checkin_okay, at, ctx.eventText(e.cause), ctx.clockTime(e.answeredAt * 1000))
+                        else -> stringResource(R.string.trips_checkin, at, ctx.eventText(e.cause))
+                    },
+                    style = MaterialTheme.typography.bodyLarge, color = if (e.alerted) c.help else MaterialTheme.colorScheme.onBackground,
+                )
+            } else (r.eventItems.map { ctx.eventText(it) }.ifEmpty { r.events }).forEach { Text(it.capitalised(), style = MaterialTheme.typography.bodyLarge) }
             alerts.forEach { a ->
                 val at = ctx.clockTime(a.at * 1000)
+                // How help was asked for, so an alert in the record is never a mystery.
+                if (!a.retry && a.reason != null) Text(
+                    a.cause?.let { stringResource(R.string.activity_reason_checkin_cause, ctx.eventText(it)) }
+                        ?: stringResource(alertReasonRes(a.reason)),
+                    style = MaterialTheme.typography.bodyLarge, color = c.fg2,
+                )
                 Text(
                     when {
                         a.told.isEmpty() -> stringResource(R.string.trips_alert_none, at)

@@ -589,7 +589,7 @@ class TripService : Service() {
             caseId = caseId,
             createdAt = tripStartedAt, mode = ui.mode?.name ?: "WALK", app = ui.app, plate = ui.plate,
             events = ui.events.map { it.detail }, alerts = AlertManager.takeAlertLog(),
-            eventItems = ui.events, alertEntries = AlertManager.takeAlertEntries(),
+            eventItems = ui.events, alertEntries = AlertManager.takeAlertEntries(), checkIns = AlertManager.takeCheckIns(),
             plateCheck = ui.plateCheck, evidence = evidence,
             lat = fixes.lastOrNull()?.lat, lng = fixes.lastOrNull()?.lng, endedAt = now,
             from = ui.fromLabel, to = ui.destLabel?.takeIf { it in saved },

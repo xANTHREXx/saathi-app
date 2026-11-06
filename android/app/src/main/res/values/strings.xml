@@ -228,6 +228,15 @@
     <string name="activity_reason_checkin">You didn\'t answer a check-in</string>
     <string name="activity_reason_plate">The plate didn\'t match</string>
     <string name="activity_reason_unknown">Help was asked for</string>
+    <string name="activity_reason_checkin_cause">You didn\'t answer when Saathi checked: %1$s</string>
+    <!-- Activity: why Saathi rang ("Are you okay?") and how it ended -->
+    <string name="activity_checkin_title">Saathi checked on you</string>
+    <string name="activity_why">Why: %1$s</string>
+    <string name="activity_checkin_no_answer">no answer, contacts texted</string>
+    <string name="activity_checked_on_you">Checked on you: %1$s</string>
+    <string name="trips_checkin">%1$s · Saathi checked on you: %2$s.</string>
+    <string name="trips_checkin_okay">%1$s · Saathi checked on you: %2$s. You said okay at %3$s.</string>
+    <string name="trips_checkin_alerted">%1$s · Saathi checked on you: %2$s. No answer, so your contacts were texted.</string>
     <string name="trips_sealed">Sealed · fingerprints</string>
     <string name="trips_evidence_location">location log</string>
     <string name="trips_evidence_audio">audio %1$s</string>

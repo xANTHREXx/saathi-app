@@ -13,6 +13,8 @@ import app.saathi.core.retryTargets
 import app.saathi.core.toldNames
 import app.saathi.data.ALERT_RECORD
 import app.saathi.data.AlertLogEntry
+import app.saathi.data.CHECKIN_RECORD
+import app.saathi.data.CheckInEntry
 import app.saathi.data.Evidence
 import app.saathi.data.Onboarding
 import app.saathi.data.TripRecord
@@ -89,6 +91,7 @@ object AlertManager {
         endPractice() // a real check-in always wins over a practice
         val ends = System.currentTimeMillis() + CHECKIN_S * 1000
         TripState.update { it.copy(checkInEndsAtMs = ends) }
+        ringing = CheckInEntry(System.currentTimeMillis() / 1000, event)
         alarm.start()
         Notifier.showCheckIn(app, event)
         checkInJob = scope.launch {
@@ -96,10 +99,35 @@ object AlertManager {
             if (isActive && TripState.now.checkInEndsAtMs != null) {
                 endCheckIn()
                 TelemetryManager.track(app, "checkin_timed_out")
+                ringing?.let { logCheckIn(it.copy(alerted = true)) }
+                ringing = null
                 raise(Reason.NO_RESPONSE, event)
             }
         }
     }
+
+    /** The check-in ringing now, until she answers or it runs out. */
+    @Volatile private var ringing: CheckInEntry? = null
+    private val checkIns = mutableListOf<CheckInEntry>()
+
+    /**
+     * Keeps why Saathi rang and how it ended. On a trip it goes into the trip's record when the trip ends. With no trip,
+     * an answered one gets a record of its own; an unanswered one is told by the alert record that follows.
+     */
+    private fun logCheckIn(e: CheckInEntry) {
+        if (TripState.now.onTrip) { synchronized(checkIns) { checkIns += e }; return }
+        if (e.alerted) return
+        val ui = TripState.now
+        scope.launch(Dispatchers.IO) {
+            Store.saveRecord(app, TripRecord(
+                caseId = "SA-" + java.util.UUID.randomUUID().toString().take(8).uppercase(), createdAt = e.at,
+                mode = CHECKIN_RECORD, checkIns = listOf(e), endedAt = e.answeredAt, lat = ui.lastFix?.lat, lng = ui.lastFix?.lng,
+            ))
+        }
+    }
+
+    /** This trip's check-ins, for its record. Clears them. */
+    fun takeCheckIns(): List<CheckInEntry> = synchronized(checkIns) { checkIns.toList().also { checkIns.clear() } }
 
     /**
      * Speak for me's "Don't text" window: the alert goes out after [delayMs] unless [cancelPendingAlert] is called.
@@ -162,7 +190,8 @@ object AlertManager {
             lastAlertText = text
             val r = SmsSender.send(app, to, text)
             val now = System.currentTimeMillis() / 1000
-            logAlert(AlertLogEntry(now, r.sent, reason = reason.name), "${reason.name} at $now: told ${r.sent.joinToString()}")
+            logAlert(AlertLogEntry(now, r.sent, reason = reason.name, cause = event.takeIf { reason == Reason.NO_RESPONSE }),
+                "${reason.name} at $now: told ${r.sent.joinToString()}")
             Log.i("Saathi", "alert ${reason.name}: $text")
             TripState.update { it.copy(told = r.sent, smsFailed = r.failed, recording = recording) }
             Notifier.showAlerted(app, r.sent, r.failed)
@@ -204,6 +233,8 @@ object AlertManager {
         clearPending() // she says she's fine: a Speak for me window still counting down never goes out
         val wasAlert = TripState.now.alertActive
         val answeredCheckIn = TripState.now.checkInEndsAtMs != null // a real check-in was waiting (practices returned above)
+        if (answeredCheckIn) ringing?.let { logCheckIn(it.copy(answeredAt = System.currentTimeMillis() / 1000)) }
+        ringing = null
         endCheckIn()
         liveJob?.cancel(); LiveShare.stop()
         val audio = recorder.stop()

@@ -53,7 +53,22 @@ data class Evidence(val name: String, val sha256: String, val receivedAt: Long)
  * help was asked ([reason] is a [app.saathi.core.Reason] name; null on records from before it was kept).
  */
 @Serializable
-data class AlertLogEntry(val at: Long, val told: List<String>, val retry: Boolean = false, val reason: String? = null)
+data class AlertLogEntry(
+    val at: Long, val told: List<String>, val retry: Boolean = false, val reason: String? = null,
+    /** For a check-in she didn't answer: what made Saathi ring. */
+    val cause: TripEvent? = null,
+)
+
+/**
+ * One time Saathi rang to ask "Are you okay?": what made it ring ([cause]), and how it ended, either when she said
+ * okay ([answeredAt]) or that no answer came and her contacts were texted ([alerted]). Kept so she can see later why
+ * her phone rang.
+ */
+@Serializable
+data class CheckInEntry(val at: Long, val cause: TripEvent, val answeredAt: Long? = null, val alerted: Boolean = false)
+
+/** [TripRecord.mode] for a check-in she answered with no trip running (the "Check on me" timer). */
+const val CHECKIN_RECORD = "CHECKIN"
 
 /**
  * [TripRecord.mode] for an alert raised with no trip running. It is a record of its own, so it isn't lost and isn't
@@ -87,6 +102,8 @@ data class TripRecord(
     /** The same events and alerts as data, so the trips list can word them in her language. Empty on older records. */
     val eventItems: List<TripEvent> = emptyList(),
     val alertEntries: List<AlertLogEntry> = emptyList(),
+    /** Every time Saathi rang to check on her, with why and how it ended. Empty on records from before it was kept. */
+    val checkIns: List<CheckInEntry> = emptyList(),
     val plateCheck: String? = null,
     val evidence: List<Evidence> = emptyList(),
     val seal: String? = null,
