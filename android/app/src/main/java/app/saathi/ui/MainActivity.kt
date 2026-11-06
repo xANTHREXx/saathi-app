@@ -1169,7 +1169,8 @@ private fun RecordPage(r: TripRecord, live: Boolean, onBack: () -> Unit, onGuide
             alerts.forEach { a ->
                 val at = ctx.clockTime(a.at * 1000)
                 // How help was asked for, so an alert in the record is never a mystery.
-                if (!a.retry && !a.followUp && a.reason != null && a.reason != ON_IT) Text(
+                // A missed check-in is already told by its own line above; say it once.
+                if (!a.retry && !a.followUp && a.reason != null && a.reason != ON_IT && !(a.cause != null && r.checkIns.isNotEmpty())) Text(
                     a.cause?.let { stringResource(R.string.activity_reason_checkin_cause, ctx.eventText(it)) }
                         ?: stringResource(alertReasonRes(a.reason)),
                     style = MaterialTheme.typography.bodyLarge, color = c.fg2,
