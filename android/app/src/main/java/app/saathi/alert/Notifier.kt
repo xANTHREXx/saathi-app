@@ -17,6 +17,7 @@ import app.saathi.ui.MainActivity
 import app.saathi.ui.SpeakForMeActivity
 import app.saathi.ui.clockTime
 import app.saathi.ui.eventText
+import app.saathi.ui.placeLabel
 import app.saathi.ui.quantity
 import app.saathi.ui.watchingText
 
@@ -25,6 +26,8 @@ object Notifier {
     const val CHECKIN_ID = 2
     const val ALERT_ID = 3
     const val PENDING_ID = 4
+    const val DEST_ID = 5
+    private const val DEST = "dest"
     private const val GUARD = "guard"
     private const val CHECKIN = "checkin"
     private const val ALERT = "alert"
@@ -40,7 +43,30 @@ object Notifier {
         nm.createNotificationChannel(NotificationChannel(ALERT, ctx.getString(R.string.notif_channel_alert), NotificationManager.IMPORTANCE_HIGH).apply {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
+        // "Going home?": shown at the top of the screen, but with no sound or buzz. It's a question, not an alarm.
+        nm.createNotificationChannel(NotificationChannel(DEST, ctx.getString(R.string.notif_channel_dest), NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        })
         nm.createNotificationChannel(NotificationChannel("demo_ride", "Demo ride-app notifications", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+
+    /**
+     * Saathi guessed where she's going ([label], a saved place). Until she says yes it only watches for long stops;
+     * "Somewhere else" drops the guess.
+     */
+    fun askDestination(ctx: Context, label: String) {
+        val place = ctx.placeLabel(label)
+        val n = Notification.Builder(ctx, DEST)
+            .setSmallIcon(android.R.drawable.ic_menu_directions)
+            .setContentTitle(ctx.getString(R.string.notif_dest_title, place))
+            .setContentText(ctx.getString(R.string.notif_dest_text))
+            .setStyle(Notification.BigTextStyle().bigText(ctx.getString(R.string.notif_dest_text)))
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(activity(ctx, MainActivity::class.java, 40))
+            .addAction(action(ctx, ctx.getString(R.string.trip_dest_yes), service(ctx, TripService.ACTION_CONFIRM_DEST, 41)))
+            .addAction(action(ctx, ctx.getString(R.string.notif_dest_other), service(ctx, TripService.ACTION_SET_DEST, 42)))
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(DEST_ID, n)
     }
 
     /** Demo only: posts a notification worded like a ride app's, which the ride watcher picks up. */

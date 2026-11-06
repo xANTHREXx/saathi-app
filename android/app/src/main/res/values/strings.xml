@@ -99,6 +99,11 @@
     <string name="trip_dest_pick">Pick</string>
     <string name="trip_dest_change">Change</string>
     <string name="trip_dest_not_sure">Not sure</string>
+    <string name="trip_dest_guess">Going to %1$s? Saathi watches for detours once you say yes</string>
+    <string name="trip_dest_yes">Yes</string>
+    <string name="notif_dest_title">Going to %1$s?</string>
+    <string name="notif_dest_text">Say yes and Saathi also watches for detours and running late. Until then it only watches for long stops.</string>
+    <string name="notif_dest_other">Somewhere else</string>
     <string name="check_plate">Check plate</string>
     <string name="add_plate">Add plate</string>
     <string name="end_trip">End trip</string>
@@ -657,6 +662,7 @@
     <string name="notif_channel_guard">Saathi is ready</string>
     <string name="notif_channel_checkin">Check-ins</string>
     <string name="notif_channel_alert">Alerts sent</string>
+    <string name="notif_channel_dest">Where you are going</string>
     <string name="notif_guard_ready">Saathi is ready</string>
     <string name="notif_guard_alert">Alert sent to %1$s</string>
     <string name="guard_text_power">Press the power button to get help</string>

@@ -42,16 +42,21 @@ fun DestinationRow(s: UiState) {
         ctx.startForegroundService(TripService.intent(ctx, TripService.ACTION_SET_DEST).putExtra(TripService.EXTRA_DEST, label))
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(8.dp).background(if (s.route.isNotEmpty()) c.ok else c.fg3, CircleShape))
+        Box(Modifier.size(8.dp).background(if (s.route.isNotEmpty() && s.destConfirmed) c.ok else c.fg3, CircleShape))
         Text(
             when {
                 dest == null -> stringResource(R.string.trip_dest_unsure)
+                !s.destConfirmed -> stringResource(R.string.trip_dest_guess, dest)
                 s.route.isEmpty() && s.noRoute -> stringResource(R.string.trip_dest_no_route, dest)
                 s.route.isEmpty() -> stringResource(R.string.trip_dest_finding, dest)
                 else -> stringResource(R.string.trip_dest_watching, dest)
             },
             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.fg2,
         )
+        // A guess asks once, here and in the notification; "Change" stays beside it for "Somewhere else".
+        if (dest != null && !s.destConfirmed) TextButton(onClick = {
+            ctx.startForegroundService(TripService.intent(ctx, TripService.ACTION_CONFIRM_DEST))
+        }) { Text(stringResource(R.string.trip_dest_yes)) }
         Box {
             TextButton(onClick = { open = true }) { Text(stringResource(if (s.destLabel == null) R.string.trip_dest_pick else R.string.trip_dest_change)) }
             DropdownMenu(open, { open = false }) {

@@ -98,6 +98,11 @@
     <string name="trip_dest_pick">चुनें</string>
     <string name="trip_dest_change">बदलें</string>
     <string name="trip_dest_not_sure">पक्का नहीं</string>
+    <string name="trip_dest_guess">%1$s जा रही हैं? हाँ कहने पर ही Saathi रास्ता बदलने पर नज़र रखेगा</string>
+    <string name="trip_dest_yes">हाँ</string>
+    <string name="notif_dest_title">%1$s जा रही हैं?</string>
+    <string name="notif_dest_text">हाँ कहें, तो Saathi रास्ता बदलने और देर होने पर भी नज़र रखेगा। तब तक सिर्फ़ लंबे ठहराव पर नज़र है।</string>
+    <string name="notif_dest_other">कहीं और</string>
     <string name="check_plate">प्लेट जाँचें</string>
     <string name="add_plate">प्लेट जोड़ें</string>
     <string name="end_trip">सफ़र खत्म करें</string>
@@ -655,6 +660,7 @@
     <string name="notif_channel_guard">Saathi तैयार है</string>
     <string name="notif_channel_checkin">चेक-इन</string>
     <string name="notif_channel_alert">भेजे गए अलर्ट</string>
+    <string name="notif_channel_dest">आप कहाँ जा रही हैं</string>
     <string name="notif_guard_ready">Saathi तैयार है</string>
     <string name="notif_guard_alert">%1$s को अलर्ट भेजा गया</string>
     <string name="guard_text_power">मदद के लिए पावर बटन दबाएँ</string>
