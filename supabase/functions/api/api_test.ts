@@ -229,11 +229,37 @@ Deno.test("liveCreateUpdateStateExpire", async () => {
   assertEquals(url, `https://example.github.io/saathi/live/?t=${token}`);
   assertEquals((await a.call("POST", `/live/${token}`, { lat: 12.9, lng: 77.6, t: 5, events: ["stopped 12 min"] })).status, 200);
   const s = await (await a.call("GET", `/live/${token}/state`)).json();
-  assertEquals(s, { name: "Priya", plate: "KA05AB1234", last: { lat: 12.9, lng: 77.6, t: 5 }, events: ["stopped 12 min"] });
+  assertEquals(s, { name: "Priya", plate: "KA05AB1234", last: { lat: 12.9, lng: 77.6, t: 5 }, events: ["stopped 12 min"], acks: [] });
   a.tick(61 * 60 * 1000);
   assertEquals((await a.call("GET", `/live/${token}/state`)).status, 410);
   assertEquals((await a.call("POST", `/live/${token}`, { lat: 1, lng: 1, t: 1 })).status, 410);
   assertEquals((await a.call("GET", `/live/not-a-token/state`)).status, 410);
+});
+
+Deno.test("liveAckReachesHerPhoneAndOtherContacts", async () => {
+  const a = app();
+  const { token } = await (await a.call("POST", "/live", { name: "Priya" })).json();
+  const ack = await (await a.call("POST", `/live/${token}/ack`, { name: "  Amma<script>  " })).json();
+  assertEquals(ack.acks, [{ name: "Ammascript", at: 1_760_800_000 }]);
+  // The same name again, or nothing typed, doesn't pile up duplicates; a blank name reads "Someone".
+  await a.call("POST", `/live/${token}/ack`, { name: "ammascript" });
+  await a.call("POST", `/live/${token}/ack`, {});
+  const push = await (await a.call("POST", `/live/${token}`, { lat: 12.9, lng: 77.6, t: 5 })).json();
+  assertEquals(push.acks.map((x: { name: string }) => x.name), ["Ammascript", "Someone"]);
+  const s = await (await a.call("GET", `/live/${token}/state`)).json();
+  assertEquals(s.acks.length, 2);
+});
+
+Deno.test("liveAckNeedsALiveShareAndCapsAtFive", async () => {
+  const a = app();
+  assertEquals((await a.call("POST", `/live/${"0".repeat(32)}/ack`, { name: "X" })).status, 410);
+  assertEquals((await a.call("POST", `/live/not-a-token/ack`, { name: "X" })).status, 410);
+  const { token } = await (await a.call("POST", "/live", { name: "Priya" })).json();
+  for (let i = 0; i < 8; i++) await a.call("POST", `/live/${token}/ack`, { name: `C${i}` });
+  assertEquals((await (await a.call("GET", `/live/${token}/state`)).json()).acks.length, 5);
+  // An ack doesn't keep an old link alive: only her own updates do.
+  a.tick(61 * 60 * 1000);
+  assertEquals((await a.call("POST", `/live/${token}/ack`, { name: "Late" })).status, 410);
 });
 
 Deno.test("vehicleRidesAndReports", async () => {

@@ -7,9 +7,18 @@
  body{margin:0;font:16px system-ui,sans-serif;background:#1a1d21;color:#ecedea}
  header{padding:14px 16px;display:grid;gap:4px} h1{margin:0;font-size:20px}
  #map{height:70vh} .muted{color:#a3a9af;font-size:14px} .ev{color:#f2b705}
+ #onit{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+ #onit input{flex:1 1 140px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3a3f45;background:#24282d;color:#ecedea;font:inherit}
+ #onit button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#ecedea;color:#1a1d21;font:600 16px system-ui,sans-serif}
+ #acks{color:#7fd18b;font-size:15px}
 </style></head><body>
 <header><h1 id="who">Saathi alert</h1><div id="when" class="muted">Waiting for her location…</div><div id="ev" class="ev"></div>
-<div class="muted">Call her. If you can't reach her and think she's in danger, call 112.</div></header>
+<div class="muted">Call her. If you can't reach her and think she's in danger, call 112.</div>
+<div id="acks"></div>
+<form id="onit"><input id="me" maxlength="30" autocomplete="given-name" placeholder="Your name" aria-label="Your name">
+<button type="submit">I'm on it</button></form>
+<div id="onit-note" class="muted">Tap this once you're dealing with it. Her phone stops sending reminder texts, and her other contacts see it.</div>
+</header>
 <div id="map"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
@@ -31,6 +40,7 @@ async function tick() {
   }
   document.getElementById('who').textContent = s.name + (s.plate ? ' · vehicle ' + s.plate : '');
   document.getElementById('ev').textContent = s.events.join(' · ');
+  showAcks(s.acks);
   if (s.last) {
     const p = [s.last.lat, s.last.lng];
     marker ? marker.setLatLng(p) : (marker = L.marker(p).addTo(map), map.setView(p, 16));
@@ -38,5 +48,27 @@ async function tick() {
   }
   setTimeout(tick, 10000);
 }
+// "I'm on it": who is dealing with it, seen by her phone and by her other contacts.
+function showAcks(acks) {
+  const list = (acks || []).map(a => a.name);
+  document.getElementById('acks').textContent = list.length ? list.join(', ') + (list.length > 1 ? ' are' : ' is') + ' on it' : '';
+}
+const me = document.getElementById('me');
+try { me.value = localStorage.getItem('saathi-name') || ''; } catch (e) {}
+document.getElementById('onit').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const note = document.getElementById('onit-note');
+  try { localStorage.setItem('saathi-name', me.value.trim()); } catch (e) {}
+  try {
+    const r = await fetch(window.SAATHI_API + '/live/' + token + '/ack', {
+      method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({name: me.value.trim()}),
+    });
+    if (r.status === 410) { note.textContent = 'This link has expired.'; return; }
+    showAcks((await r.json()).acks);
+    note.textContent = "She'll see you're on it. Keep calling her.";
+  } catch (e) {
+    note.textContent = "Couldn't send that. Check your connection and tap again.";
+  }
+});
 if (token.length === 32) tick(); else when.textContent = 'This link is incomplete. Ask her to send it again.';
 </script></body></html>

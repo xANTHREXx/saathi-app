@@ -53,6 +53,20 @@ private fun locationPart(fix: Fix, fixAgeS: Long, zone: ZoneId): String {
 
 fun okText(name: String) = "Saathi: false alarm, $name is fine."
 
+/**
+ * A reminder while the alert is still going and no one has said they're on it: a single text is easy to miss.
+ * Starts "Saathi alert" like the first one, with her newest location.
+ */
+fun followUpText(name: String, minutes: Int, fix: Fix?, fixAgeS: Long, liveUrl: String?, zone: ZoneId = ZoneId.systemDefault()): String {
+    fun build(withLive: Boolean) = buildString {
+        append("Saathi alert, reminder: $name still hasn't said she's okay, $minutes min after her alert. Please call her.")
+        fix?.let { append(locationPart(it, fixAgeS, zone)) }
+        if (withLive) liveUrl?.let { append(" Live: $it") }
+    }
+    val full = build(withLive = true)
+    return if (full.length <= SMS_MAX) full else build(withLive = false).take(SMS_MAX)
+}
+
 /** Low battery during a trip. Not an alert: it explains a silence that may follow. */
 fun batteryText(name: String, percent: Int, fix: Fix?, fixAgeS: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     buildString {

@@ -148,6 +148,7 @@ import app.saathi.core.Reason
 import app.saathi.data.ALERT_RECORD
 import app.saathi.data.CHECKIN_RECORD
 import app.saathi.data.CheckInEntry
+import app.saathi.data.ON_IT
 import app.saathi.data.IntroRecord
 import app.saathi.data.Settings
 import app.saathi.BuildConfig
@@ -386,6 +387,12 @@ private fun ToldBanner(s: UiState) {
                     append(linkSent)
                     if (s.recording) append(" · $recording")
                 }, style = MaterialTheme.typography.bodySmall, color = c.onHelpContainer.copy(alpha = 0.8f))
+                // Who answered on the live page; until someone does, reminders keep going.
+                Text(
+                    if (s.onIt.isNotEmpty()) stringResource(R.string.told_on_it, ctx.namesText(s.onIt))
+                    else stringResource(R.string.told_reminders),
+                    style = MaterialTheme.typography.bodySmall, color = c.onHelpContainer, modifier = Modifier.padding(top = 4.dp),
+                )
                 // Nothing retries on its own, so say only what failed and hand her the retry right here.
                 if (s.smsFailed.isNotEmpty()) {
                     Text(stringResource(R.string.raised_failed, ctx.namesText(s.smsFailed)),
@@ -1037,8 +1044,10 @@ private fun modeIcon(mode: Mode?): ImageVector = when (mode) {
 private fun alertOutcome(r: TripRecord, live: Boolean): Pair<String, Color> {
     val c = Saathi.colors
     val ctx = LocalContext.current
-    val told = r.alertEntries.flatMap { it.told }.distinct()
+    val told = r.alertEntries.filter { it.reason != ON_IT }.flatMap { it.told }.distinct()
+    val onIt = r.alertEntries.filter { it.reason == ON_IT }.flatMap { it.told }.distinct()
     val first = if (told.isEmpty()) stringResource(R.string.activity_none) else stringResource(R.string.activity_told, ctx.namesText(told))
+    val answered = onIt.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.told_on_it, ctx.namesText(it)) }
     val then = when {
         r.endedAt != null -> stringResource(R.string.activity_okay_short, ctx.clockTime(r.endedAt * 1000))
         live -> stringResource(R.string.activity_live_short)
@@ -1046,7 +1055,7 @@ private fun alertOutcome(r: TripRecord, live: Boolean): Pair<String, Color> {
     }
     // A missed check-in says what made Saathi ring, so the alert isn't a mystery later.
     val why = r.alertEntries.firstNotNullOfOrNull { it.cause }?.let { stringResource(R.string.activity_why, ctx.eventText(it)) }
-    return listOfNotNull(why, first, then).joinToString(" · ") to when { told.isEmpty() -> c.help; live -> c.alum; else -> c.fg2 }
+    return listOfNotNull(why, first, answered, then).joinToString(" · ") to when { told.isEmpty() -> c.help; live -> c.alum; else -> c.fg2 }
 }
 
 /** What made Saathi ring, and how it ended: "Why: stopped 5 min · okay at 9:43 pm". */
@@ -1160,14 +1169,16 @@ private fun RecordPage(r: TripRecord, live: Boolean, onBack: () -> Unit, onGuide
             alerts.forEach { a ->
                 val at = ctx.clockTime(a.at * 1000)
                 // How help was asked for, so an alert in the record is never a mystery.
-                if (!a.retry && a.reason != null) Text(
+                if (!a.retry && !a.followUp && a.reason != null && a.reason != ON_IT) Text(
                     a.cause?.let { stringResource(R.string.activity_reason_checkin_cause, ctx.eventText(it)) }
                         ?: stringResource(alertReasonRes(a.reason)),
                     style = MaterialTheme.typography.bodyLarge, color = c.fg2,
                 )
                 Text(
                     when {
+                        a.reason == ON_IT -> stringResource(R.string.trips_on_it, ctx.namesText(a.told), at)
                         a.told.isEmpty() -> stringResource(R.string.trips_alert_none, at)
+                        a.followUp -> stringResource(R.string.trips_alert_followup, at, ctx.namesText(a.told))
                         a.retry -> stringResource(R.string.trips_alert_retry, at, ctx.namesText(a.told))
                         else -> stringResource(R.string.trips_alert_sent, at, ctx.namesText(a.told))
                     },

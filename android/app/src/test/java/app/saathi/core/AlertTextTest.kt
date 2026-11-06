@@ -12,6 +12,24 @@ class AlertTextTest {
     private val stop = TripEvent(EventKind.LONG_STOP, "stopped 5 min", fix.t)
 
     @Test
+    fun followUpTextReadsAsAnAlertWithNewestLocation() {
+        val s = followUpText("Priya", 10, fix, fixAgeS = 20, liveUrl = "https://saathi.run/l/abc123", zone = ist)
+        assertTrue(s, s.startsWith("Saathi alert, reminder: Priya still hasn't said she's okay, 10 min after her alert."))
+        assertTrue(s, s.contains("https://maps.google.com/?q=12.9"))
+        assertTrue(s, s.contains("Live: https://saathi.run/l/abc123"))
+        assertTrue(s.length <= 320)
+        assertFalse(s.lowercase().contains("safe"))
+    }
+
+    @Test
+    fun followUpTextDropsTheLiveLinkBeforeTheMap() {
+        val s = followUpText("P".repeat(150), 15, fix, 20, "https://x.example/" + "a".repeat(120), ist)
+        assertTrue(s.length <= 320)
+        assertTrue(s, s.contains("https://maps.google.com/?q="))
+        assertFalse(s, s.contains("Live:"))
+    }
+
+    @Test
     fun alertTextNoResponse() {
         val s = alertText("Priya", Reason.NO_RESPONSE, "KA05AB1234", stop, "Indian Oil, Hosur Rd",
             fix, fixAgeS = 5, liveUrl = "https://saathi.run/l/abc123", zone = ist)

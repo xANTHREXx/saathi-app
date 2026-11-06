@@ -4,6 +4,7 @@ import app.saathi.BuildConfig
 import app.saathi.core.Fix
 import app.saathi.data.TestDevice
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
@@ -31,15 +32,27 @@ object LiveShare {
             }
     }.getOrNull()
 
-    fun push(fix: Fix, events: List<String>) {
-        val t = token ?: return
-        runCatching {
+    /**
+     * Sends her newest location. Returns who has tapped "I'm on it" on the live page, in order, or null when the
+     * server couldn't be reached (or is an older one that doesn't say).
+     */
+    fun push(fix: Fix, events: List<String>): List<String>? {
+        val t = token ?: return null
+        return runCatching {
             val ev = events.joinToString(",") { q(it) }
             val body = """{"lat":${fix.lat},"lng":${fix.lng},"t":${fix.t},"events":[$ev]}"""
             http.newCall(Request.Builder().url("${BuildConfig.API_URL}/live/$t").post(body.toRequestBody(jsonType)).build())
-                .execute().close()
-        }
+                .execute().use { r ->
+                    if (!r.isSuccessful) return null
+                    ackNames(r.body!!.string())
+                }
+        }.getOrNull()
     }
+
+    /** The names in a push reply's `acks`; null when there is no such list. */
+    internal fun ackNames(reply: String): List<String>? = runCatching {
+        Json.parseToJsonElement(reply).jsonObject["acks"]?.jsonArray?.mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.content }
+    }.getOrNull()
 
     fun stop() { token = null }
 

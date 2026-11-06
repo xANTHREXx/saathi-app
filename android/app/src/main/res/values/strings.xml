@@ -184,6 +184,9 @@
         <item quantity="other">%1$s were told</item>
     </plurals>
     <string name="told_link">Live location link sent</string>
+    <string name="told_on_it">%1$s said they\'re on it</string>
+    <string name="told_reminders">A reminder text goes every 5 min until someone says they\'re on it</string>
+    <string name="notif_on_it_text">Reminder texts have stopped. Tap I\'m okay when you can.</string>
     <string name="told_recording">recording on this phone</string>
     <string name="no_112">Saathi doesn\'t call 112</string>
     <string name="no_112_full">Saathi doesn\'t call 112 for you. Tap Call 112 to dial it.</string>
@@ -211,6 +214,8 @@
     <string name="trips_alert_sent">Alert sent at %1$s. Told: %2$s</string>
     <string name="trips_alert_none">No one was reached at %1$s.</string>
     <string name="trips_alert_retry">Tried again at %1$s. Told: %2$s</string>
+    <string name="trips_alert_followup">Reminder sent at %1$s. Told: %2$s</string>
+    <string name="trips_on_it">%1$s said they\'re on it at %2$s</string>
     <!-- Activity: day headings, alerts raised with no trip, intro texts -->
     <string name="activity_today">Today</string>
     <string name="activity_yesterday">Yesterday</string>

@@ -1,6 +1,6 @@
 import { randomToken, type Hmac } from "./crypto.ts";
 import { accountKey, caseKey, plateKey, toPoint, vehicleSummary, WINDOW } from "./community.ts";
-import { applyUpdate, isLive, newShare, publicState, validToken } from "./live.ts";
+import { addAck, applyUpdate, isLive, newShare, publicState, validToken } from "./live.ts";
 import { companionTurn, type Gen } from "./ai.ts";
 import type { PlaceHit } from "./places.ts";
 import type { Route } from "./route.ts";
@@ -143,7 +143,16 @@ export function makeHandler(d: Deps) {
         const next = applyUpdate(s, await body(req), now());
         if (!next) return json({ error: "bad location" }, 400);
         await d.store.putLive(next);
-        return json({ ok: true });
+        // Her phone learns who is on it from the reply, so it can stop the follow-up texts.
+        return json({ ok: true, acks: next.acks });
+      }
+      if ((hit = m("POST", /^\/live\/([^/]+)\/ack$/))) {
+        if (!validToken(hit[1])) return gone();
+        const s = await d.store.getLive(hit[1]);
+        if (!isLive(s, now())) return gone();
+        const next = addAck(s, await body(req), now());
+        if (next !== s) await d.store.putLive(next);
+        return json({ ok: true, acks: next.acks });
       }
       if ((hit = m("GET", /^\/live\/([^/]+)\/state$/))) {
         if (!validToken(hit[1])) return gone();

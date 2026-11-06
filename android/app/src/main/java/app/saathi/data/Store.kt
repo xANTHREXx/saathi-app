@@ -57,7 +57,15 @@ data class AlertLogEntry(
     val at: Long, val told: List<String>, val retry: Boolean = false, val reason: String? = null,
     /** For a check-in she didn't answer: what made Saathi ring. */
     val cause: TripEvent? = null,
+    /** A reminder text while the alert was still going and no one had said they were on it. */
+    val followUp: Boolean = false,
 )
+
+/**
+ * [AlertLogEntry.reason] for contacts who tapped "I'm on it" on the live page; [AlertLogEntry.told] holds their names.
+ * Nothing was sent to them: it's what they said back.
+ */
+const val ON_IT = "ON_IT"
 
 /**
  * One time Saathi rang to ask "Are you okay?": what made it ring ([cause]), and how it ended, either when she said

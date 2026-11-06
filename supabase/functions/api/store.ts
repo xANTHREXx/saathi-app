@@ -121,11 +121,11 @@ export class PgStore implements Store {
   async getLive(token: string) {
     const r = must(await this.db.from("live_shares").select("*").eq("token", token).maybeSingle());
     if (!r) return null;
-    return { token: r.token, name: r.name, plate: r.plate, last: r.last, events: r.events ?? [], touched: new Date(r.touched).getTime() };
+    return { token: r.token, name: r.name, plate: r.plate, last: r.last, events: r.events ?? [], touched: new Date(r.touched).getTime(), acks: r.acks ?? [] };
   }
   async putLive(s: LiveShare) {
     must(await this.db.from("live_shares").upsert({
-      token: s.token, name: s.name, plate: s.plate, last: s.last, events: s.events, touched: new Date(s.touched).toISOString(),
+      token: s.token, name: s.name, plate: s.plate, last: s.last, events: s.events, touched: new Date(s.touched).toISOString(), acks: s.acks,
     }));
   }
   async addPoint(p: PointRow) { must(await this.db.from("community_points").insert(p)); }

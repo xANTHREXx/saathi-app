@@ -7,12 +7,14 @@ import app.saathi.core.Fingerprint
 import app.saathi.core.Reason
 import app.saathi.core.TripEvent
 import app.saathi.core.alertText
+import app.saathi.core.followUpText
 import app.saathi.core.okText
 import app.saathi.core.recipients
 import app.saathi.core.retryTargets
 import app.saathi.core.toldNames
 import app.saathi.data.ALERT_RECORD
 import app.saathi.data.AlertLogEntry
+import app.saathi.data.ON_IT
 import app.saathi.data.CHECKIN_RECORD
 import app.saathi.data.CheckInEntry
 import app.saathi.data.Evidence
@@ -36,6 +38,8 @@ import kotlinx.coroutines.launch
  */
 object AlertManager {
     const val CHECKIN_S = 10L
+    private const val FOLLOW_UP_MS = 5 * 60_000L
+    private const val FOLLOW_UPS = 3
 
     private lateinit var app: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -53,6 +57,46 @@ object AlertManager {
     @Volatile private var lastAlertText: String? = null
     /** The record of an alert raised with no trip running, while it lasts; retries and I'm okay are written to it. */
     @Volatile private var offTripCase: String? = null
+    private var followJob: Job? = null
+
+    /**
+     * One SMS is easy to miss (a tester's mother never saw hers). While the alert lasts and no one has tapped
+     * "I'm on it", a reminder with her newest location goes out every [FOLLOW_UP_MS], at most [FOLLOW_UPS] times.
+     * Over her SIM like the first, so it works with no data; "I'm on it" needs data on both phones to stop it.
+     */
+    private fun startFollowUps(liveUrl: String?, alertAtMs: Long) {
+        followJob?.cancel()
+        followJob = scope.launch(Dispatchers.IO) {
+            repeat(FOLLOW_UPS) {
+                delay(FOLLOW_UP_MS)
+                val ui = TripState.now
+                if (!isActive || !ui.alertActive || ui.onIt.isNotEmpty()) return@launch
+                if (!ui.onTrip) LocationOnce.get(app, 3000)?.let { f ->
+                    TripState.update { it.copy(lastFix = f, lastFixAtMs = System.currentTimeMillis()) }
+                }
+                val s = Store.settings(app)
+                val now = TripState.now
+                val fixAge = if (now.lastFixAtMs == 0L) 0 else (System.currentTimeMillis() - now.lastFixAtMs) / 1000
+                val minutes = ((System.currentTimeMillis() - alertAtMs) / 60_000).toInt()
+                val text = followUpText(s.name.ifBlank { "She" }, minutes, now.lastFix?.copy(t = now.lastFixAtMs / 1000), fixAge, liveUrl)
+                val r = SmsSender.send(app, recipients(s.contacts, TripState.city()), text)
+                val at = System.currentTimeMillis() / 1000
+                logAlert(AlertLogEntry(at, r.sent, followUp = true), "FOLLOW_UP at $at: told ${r.sent.joinToString()}")
+                Log.i("Saathi", "follow-up: $text")
+            }
+        }
+    }
+
+    /** The live page says who tapped "I'm on it". The first one ends the reminders; she is told each new name. */
+    private fun noteOnIt(names: List<String>) {
+        val new = names - TripState.now.onIt.toSet()
+        if (new.isEmpty() || !TripState.now.alertActive) return
+        TripState.update { it.copy(onIt = names) }
+        followJob?.cancel(); followJob = null
+        val at = System.currentTimeMillis() / 1000
+        logAlert(AlertLogEntry(at, new, reason = ON_IT), "ON_IT at $at: ${new.joinToString()}")
+        Notifier.showOnIt(app, names)
+    }
 
     /**
      * Where this alert's history goes: into the trip it happened on, or, with no trip running, into its own record,
@@ -201,6 +245,7 @@ object AlertManager {
                 "offline" to (liveUrl == null)
             ))
             if (liveUrl != null) startLivePush()
+            startFollowUps(liveUrl, now * 1000)
         }
     }
 
@@ -237,6 +282,7 @@ object AlertManager {
         ringing = null
         endCheckIn()
         liveJob?.cancel(); LiveShare.stop()
+        followJob?.cancel(); followJob = null
         val audio = recorder.stop()
         // An alert with no trip closes its own record: when she stood it down, and the sealed recording, if any.
         offTripCase?.takeIf { wasAlert }?.let { case ->
@@ -249,7 +295,8 @@ object AlertManager {
             }
         }
         Notifier.cancel(app, Notifier.ALERT_ID)
-        TripState.update { it.copy(alertActive = false, told = emptyList(), smsFailed = emptyList(), recording = false) }
+        Notifier.cancel(app, Notifier.ON_IT_ID)
+        TripState.update { it.copy(alertActive = false, told = emptyList(), smsFailed = emptyList(), recording = false, onIt = emptyList()) }
         if (answeredCheckIn) {
             TelemetryManager.track(app, "checkin_answered")
             if (!Onboarding.tipShown(app, "first_checkin")) {
@@ -333,7 +380,7 @@ object AlertManager {
                 if (!TripState.now.onTrip) LocationOnce.get(app, 3000)?.let { f ->
                     TripState.update { it.copy(lastFix = f, lastFixAtMs = System.currentTimeMillis()) }
                 }
-                TripState.now.lastFix?.let { LiveShare.push(it, TripState.now.events.map { e -> e.detail }) }
+                TripState.now.lastFix?.let { LiveShare.push(it, TripState.now.events.map { e -> e.detail }) }?.let { noteOnIt(it) }
                 delay(10_000)
             }
         }

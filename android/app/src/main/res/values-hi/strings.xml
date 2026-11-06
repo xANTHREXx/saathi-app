@@ -183,6 +183,9 @@
         <item quantity="other">%1$s को बता दिया गया</item>
     </plurals>
     <string name="told_link">लाइव लोकेशन का लिंक भेज दिया गया</string>
+    <string name="told_on_it">%1$s ने कहा कि वे संभाल रहे हैं</string>
+    <string name="told_reminders">जब तक कोई न कहे कि वे संभाल रहे हैं, हर 5 मिनट में याद दिलाने वाला मैसेज जाएगा</string>
+    <string name="notif_on_it_text">याद दिलाने वाले मैसेज बंद हो गए। जब हो सके, \"मैं ठीक हूँ\" दबाएँ।</string>
     <string name="told_recording">इस फ़ोन पर रिकॉर्डिंग चल रही है</string>
     <string name="no_112">Saathi 112 पर कॉल नहीं करता</string>
     <string name="no_112_full">Saathi आपके लिए 112 पर कॉल नहीं करता। डायल करने के लिए \"112 पर कॉल करें\" दबाएँ।</string>
@@ -210,6 +213,8 @@
     <string name="trips_alert_sent">%1$s पर अलर्ट भेजा गया। बताया गया: %2$s</string>
     <string name="trips_alert_none">%1$s पर किसी तक मैसेज नहीं पहुँचा।</string>
     <string name="trips_alert_retry">%1$s पर फिर कोशिश की गई। बताया गया: %2$s</string>
+    <string name="trips_alert_followup">%1$s पर याद दिलाने वाला मैसेज भेजा। बताया गया: %2$s</string>
+    <string name="trips_on_it">%2$s पर %1$s ने कहा कि वे संभाल रहे हैं</string>
     <!-- Activity (drafts, not yet reviewed) -->
     <string name="activity_today">आज</string>
     <string name="activity_yesterday">कल</string>

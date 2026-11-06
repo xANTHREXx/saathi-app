@@ -58,6 +58,8 @@ data class UiState(
      * or lateness until she does: a wrong guess (office to dinner, read as office to home) shouldn't ring.
      */
     val destConfirmed: Boolean = false,
+    /** Contacts who tapped "I'm on it" on the live page during this alert. */
+    val onIt: List<String> = emptyList(),
 )
 
 /** One shared state for the service, the screens, the widget. */

@@ -17,6 +17,7 @@ import app.saathi.ui.MainActivity
 import app.saathi.ui.SpeakForMeActivity
 import app.saathi.ui.clockTime
 import app.saathi.ui.eventText
+import app.saathi.ui.namesText
 import app.saathi.ui.placeLabel
 import app.saathi.ui.quantity
 import app.saathi.ui.watchingText
@@ -27,6 +28,7 @@ object Notifier {
     const val ALERT_ID = 3
     const val PENDING_ID = 4
     const val DEST_ID = 5
+    const val ON_IT_ID = 6
     private const val DEST = "dest"
     private const val GUARD = "guard"
     private const val CHECKIN = "checkin"
@@ -166,6 +168,18 @@ object Notifier {
             .addAction(action(ctx, ctx.getString(R.string.speak_dont_text), service(ctx, TripService.ACTION_CANCEL_PENDING, 33)))
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(PENDING_ID, n)
+    }
+
+    /** A contact tapped "I'm on it": she hears it without opening the app. Silent, like a check-in's text. */
+    fun showOnIt(ctx: Context, names: List<String>) {
+        val n = Notification.Builder(ctx, CHECKIN)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(ctx.getString(R.string.told_on_it, ctx.namesText(names)))
+            .setContentText(ctx.getString(R.string.notif_on_it_text))
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(activity(ctx, CheckInActivity::class.java, 34))
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(ON_IT_ID, n)
     }
 
     /** Opens the dialer with 112 filled in; she presses call. Apps can't place emergency calls themselves. */
