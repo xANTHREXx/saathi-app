@@ -386,6 +386,9 @@ class TripService : Service() {
         }
         demoRoute = replay != null && loadDemoRoute(replay)
         reached = if (replay == null) ReachedPlace(Store.settings(this).places) else null
+        // A ride app started this with no screen to ask on, and she hasn't allowed location: say so, one tap from fixing.
+        if (replay == null && i.getStringExtra(EXTRA_APP) != null &&
+            !app.saathi.ui.setup.granted(this, app.saathi.ui.setup.Perm.LOCATION)) Notifier.showCantWatch(this)
         val source = if (replay != null) ReplaySource(this, replay, i.getIntExtra(EXTRA_SPEED, 30)) else FusedSource(this)
         tripJob = scope.launch {
             source.fixes().collect { fix -> onFix(fix) }

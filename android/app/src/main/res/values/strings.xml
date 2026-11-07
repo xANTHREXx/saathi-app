@@ -428,6 +428,37 @@
     <string name="perm_allow">Allow</string>
     <string name="perm_allowed">Allowed</string>
     <string name="perm_always_steps">Tap Allow, then Permissions › Location › Allow all the time.</string>
+    <!-- Feature asks: one feature at a time, asked when it is first needed, value first -->
+    <string name="feat_turn_on">Turn on</string>
+    <string name="feat_next">Next: %1$s</string>
+    <string name="feat_all_set">All set</string>
+    <string name="feat_not_now">Not now</string>
+    <string name="feat_continue">Continue</string>
+    <string name="feat_done">Done</string>
+    <string name="feat_always_hint">On the next screen, open Permissions › Location and choose Allow all the time.</string>
+    <string name="feat_alerts_title">Your people hear from you</string>
+    <string name="feat_alerts_value">When you ask for help, Saathi texts them your location from your own SIM, even with no internet. Notifications let you see what Saathi is doing and stop it any time.</string>
+    <string name="feat_alerts_never">Saathi texts only for an alert, a dying phone on a trip, or arrival if you turn it on. It never reads your messages.</string>
+    <string name="feat_alerts_off">Alerts can\'t text your people yet</string>
+    <string name="feat_watch_title">Saathi watches your trips for you</string>
+    <string name="feat_watch_value">Saathi notices a long stop, a detour or running late and checks on you, without you opening the app every time. For that it needs your location during trips, and to keep running when your screen is off.</string>
+    <string name="feat_watch_never">Location is used only on a trip, or when an alert goes out. It stops when the trip ends.</string>
+    <string name="feat_watch_off">Saathi isn\'t watching your trips yet</string>
+    <string name="feat_lock_title">\"Are you okay?\" even on a locked phone</string>
+    <string name="feat_lock_value">If something looks wrong on a trip, Saathi asks over the lock screen, so you can answer with one tap without unlocking.</string>
+    <string name="feat_lock_never">It shows only for a check-in or an alert.</string>
+    <string name="feat_lock_off">Check-ins won\'t show on the lock screen</string>
+    <string name="feat_rides_title">Trips start on their own</string>
+    <string name="feat_rides_value">Book an Uber, Ola, Rapido or Namma Yatri ride and Saathi starts watching by itself, so you never have to remember.</string>
+    <string name="feat_rides_never">It looks only at those ride apps\' notifications and ignores everything else.</string>
+    <string name="feat_rides_off">Ride-app trips don\'t start on their own yet</string>
+    <string name="feat_voice_title">Talk to Saathi out loud</string>
+    <string name="feat_voice_value">Hold to talk on Call Saathi instead of typing. After help is raised, Saathi also records sound on your phone, in case you need it later.</string>
+    <string name="feat_voice_never">It listens only while you hold the talk button, or after help is raised. Recordings stay on your phone.</string>
+    <string name="feat_voice_off">Talking to Saathi is off</string>
+    <string name="trip_not_watching">Not watching this trip: location is off</string>
+    <string name="notif_cant_watch_title">Saathi can\'t watch this ride</string>
+    <string name="notif_cant_watch_text">Location is off. Tap to let Saathi watch your trips. Help still works.</string>
     <string name="perm_after_first">After the first one</string>
     <string name="perm_needed">Needed so alerts can reach your contacts.</string>
 

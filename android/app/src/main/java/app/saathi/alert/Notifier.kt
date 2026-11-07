@@ -29,6 +29,7 @@ object Notifier {
     const val PENDING_ID = 4
     const val DEST_ID = 5
     const val ON_IT_ID = 6
+    const val CANT_WATCH_ID = 7
     private const val DEST = "dest"
     private const val GUARD = "guard"
     private const val CHECKIN = "checkin"
@@ -180,6 +181,24 @@ object Notifier {
             .setContentIntent(activity(ctx, CheckInActivity::class.java, 34))
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(ON_IT_ID, n)
+    }
+
+    /**
+     * A ride started on its own, but location is off, so Saathi can't watch it. There's no screen to ask on, so this
+     * opens the trip-watching ask. Quiet: it's a gap to fix, not an alarm.
+     */
+    fun showCantWatch(ctx: Context) {
+        val pi = PendingIntent.getActivity(ctx, 43,
+            app.saathi.ui.FeatureAskActivity.intent(ctx, listOf(app.saathi.ui.setup.Feature.WATCH)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = Notification.Builder(ctx, DEST)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(ctx.getString(R.string.notif_cant_watch_title))
+            .setContentText(ctx.getString(R.string.notif_cant_watch_text))
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(pi).setAutoCancel(true)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(CANT_WATCH_ID, n)
     }
 
     /** Opens the dialer with 112 filled in; she presses call. Apps can't place emergency calls themselves. */

@@ -54,6 +54,7 @@ import app.saathi.core.SetupProblem
 import app.saathi.core.addPending
 import app.saathi.core.setupProblem
 import app.saathi.data.Onboarding
+import app.saathi.data.RunState
 import app.saathi.data.Settings
 import app.saathi.data.TelemetryManager
 import app.saathi.ui.theme.Saathi
@@ -93,18 +94,14 @@ fun SetupFlow(initial: Settings, onDone: (Settings) -> Unit) {
     var problem by remember { mutableStateOf<SetupProblem?>(null) }
     var problemNonce by remember { mutableIntStateOf(0) }
 
-    // Step 2's live permission state, and the missing permission Continue pointed at.
     val ctx = LocalContext.current
     val live = rememberLivePerms()
-    var permProblem by remember { mutableStateOf<Perm?>(null) }
-    var permNonce by remember { mutableIntStateOf(0) }
-    var skipDialog by rememberSaveable { mutableStateOf(false) }
 
     // Step 4's practice check-in. It lives in AlertManager and never sends anything.
     val practice = rememberPractice()
 
     fun raise(p: SetupProblem) { problem = p; problemNonce++ }
-    fun goTo(s: Step) { problem = null; permProblem = null; stepIndex = s.ordinal }
+    fun goTo(s: Step) { problem = null; stepIndex = s.ordinal }
 
     fun continueContacts() {
         when (val r = addPending(contacts, formName, formPhone, ANYWHERE)) {
@@ -116,19 +113,16 @@ fun SetupFlow(initial: Settings, onDone: (Settings) -> Unit) {
         goTo(Step.PERMISSIONS)
     }
 
+    /**
+     * Setup asks only for what an alert needs (texting her people, and notifications). Everything else is asked
+     * when she first needs it. "Not now" moves on: nothing here is a test she can fail.
+     */
     fun continuePermissions() {
         live.refresh()
-        // Read the system again rather than trust what was drawn a moment ago.
-        val perms = readAllPerms(ctx)
-        val missing = firstMissingRequired(perms)
-        if (missing == null) {
-            val allReq = allRequiredGranted(perms, visiblePerms())
-            TelemetryManager.trackOnboarding(ctx, "setup_permissions_done", mapOf("all_required" to allReq))
-            goTo(Step.PLACES)
-        } else {
-            permProblem = missing
-            permNonce++
-        }
+        val on = missingFor(Feature.ALERTS, readAllPerms(ctx)).isEmpty()
+        TelemetryManager.trackOnboarding(ctx, "setup_permissions_done", mapOf("all_required" to on))
+        RunState.markAsked(ctx, Feature.ALERTS.name)
+        goTo(Step.PLACES)
     }
 
     fun finish() {
@@ -210,10 +204,7 @@ fun SetupFlow(initial: Settings, onDone: (Settings) -> Unit) {
                     formPhone = formPhone, onFormPhoneChange = { formPhone = it },
                     problem = problem, problemNonce = problemNonce, onProblemChange = { p -> if (p == null) problem = null else raise(p) },
                 )
-                Step.PERMISSIONS -> PermissionsStep(
-                    granted = live.granted, onRefresh = live.refresh,
-                    problemPerm = permProblem, problemNonce = permNonce,
-                )
+                Step.PERMISSIONS -> FeatureAskContent(Feature.ALERTS, live.granted, live.refresh)
                 Step.PLACES -> PlacesStep(places, { places = it })
                 Step.PRACTICE -> PracticeStep(practice, initial)
             }
@@ -225,7 +216,11 @@ fun SetupFlow(initial: Settings, onDone: (Settings) -> Unit) {
                 Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Button(
+                // While the alerts ask is still open, its own "Turn on" is the one strong button; this is a quiet "Not now".
+                val alertsOff = step == Step.PERMISSIONS && missingFor(Feature.ALERTS, live.granted).isNotEmpty()
+                if (alertsOff) TextButton(onClick = { next() }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.feat_not_now))
+                } else Button(
                     onClick = { next() },
                     Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     enabled = step != Step.PRACTICE || practice.phase == PracticePhase.IDLE || practice.phase == PracticePhase.DONE,
@@ -250,27 +245,7 @@ fun SetupFlow(initial: Settings, onDone: (Settings) -> Unit) {
                         finish()
                     }) { Text(stringResource(R.string.setup_skip_practice)) }
                 }
-                if (step == Step.PERMISSIONS && firstMissingRequired(live.granted) != null) {
-                    TextButton(onClick = { skipDialog = true }) { Text(stringResource(R.string.setup_later)) }
-                }
             }
         }
-    }
-
-    if (skipDialog && step == Step.PERMISSIONS) {
-        AlertDialog(
-            onDismissRequest = { skipDialog = false },
-            title = { Text(stringResource(R.string.setup_skip_title)) },
-            text = { Text(stringResource(R.string.setup_skip_body)) },
-            confirmButton = { TextButton(onClick = { skipDialog = false }) { Text(stringResource(R.string.setup_go_back)) } },
-            dismissButton = {
-                TextButton(onClick = {
-                    skipDialog = false
-                    val allReq = allRequiredGranted(readAllPerms(ctx), visiblePerms())
-                    TelemetryManager.trackOnboarding(ctx, "setup_permissions_done", mapOf("all_required" to allReq))
-                    goTo(Step.PLACES)
-                }) { Text(stringResource(R.string.setup_skip_anyway)) }
-            },
-        )
     }
 }

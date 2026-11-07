@@ -83,6 +83,14 @@ object RunState {
         prefs(ctx).edit().apply { if (atMs == null) remove(CHECK_AT).remove(CHECK_MIN) else putLong(CHECK_AT, atMs).putInt(CHECK_MIN, minutes) }.apply()
     }
 
+    /**
+     * A feature's ask screen has been shown once on its own (she started a trip, say). After that it's offered from
+     * Home and the trip screen, never pushed again: "Not now" is an answer.
+     */
+    fun asked(ctx: Context, feature: String): Boolean = prefs(ctx).getBoolean("asked_$feature", false)
+
+    fun markAsked(ctx: Context, feature: String) { prefs(ctx).edit().putBoolean("asked_$feature", true).apply() }
+
     /** She said she turned on her phone maker's background settings. */
     fun backgroundDone(ctx: Context): Boolean = prefs(ctx).getBoolean(BACKGROUND_DONE, false)
 

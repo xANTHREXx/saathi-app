@@ -116,6 +116,12 @@
             android:name=".ui.PlateCheckActivity"
             android:exported="false" />
 
+        <!-- One feature at a time, asked when it's first needed: what she gets first, then Android's prompts. -->
+        <activity
+            android:name=".ui.FeatureAskActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+
         <activity android:name=".ui.CompanionActivity" android:exported="false" android:showWhenLocked="true" />
         <activity android:name=".ui.CommunityMapActivity" android:exported="false" />
         <activity android:name=".ui.GuideActivity" android:exported="false" />

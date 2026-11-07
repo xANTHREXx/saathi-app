@@ -210,13 +210,49 @@ internal fun PermissionList(
     modifier: Modifier = Modifier,
 ) {
     val ctx = LocalContext.current
-    val activity = ctx as? ComponentActivity
-    val c = Saathi.colors
-
     val requesters = remember { Perm.values().associateWith { BringIntoViewRequester() } }
     LaunchedEffect(problemPerm, problemNonce) {
         problemPerm?.let { requesters[it]?.bringIntoView() }
     }
+    val ask = rememberPermAsker(onRefresh)
+
+    val visible = visiblePerms()
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        visible.filter { it.required }.forEach { perm ->
+            Column(Modifier.fillMaxWidth().bringIntoViewRequester(requesters.getValue(perm))) {
+                if (perm == Perm.KEEP_RUNNING) {
+                    KeepRunningCard(deviceOem(), granted[perm] == true, onOpen = { ask(perm) }, onDone = {
+                        RunState.setBackgroundDone(ctx, true)
+                        onRefresh()
+                    })
+                } else {
+                    PermCard(perm, granted[perm] == true, enabled = perm != Perm.LOCATION_ALWAYS || granted[Perm.LOCATION] == true) { ask(perm) }
+                }
+                if (problemPerm == perm && granted[perm] != true) {
+                    ProblemText(
+                        if (perm == Perm.KEEP_RUNNING) stringResource(R.string.perm_keep_needed)
+                        else stringResource(R.string.perm_needed),
+                    )
+                }
+            }
+        }
+        // Each optional card says so itself, after its title, so there is no separate heading to read around.
+        visible.filter { !it.required }.forEach { perm ->
+            Column(Modifier.fillMaxWidth().bringIntoViewRequester(requesters.getValue(perm))) {
+                PermCard(perm, granted[perm] == true, enabled = true) { ask(perm) }
+            }
+        }
+    }
+}
+
+/**
+ * Opens each permission's own dialog or settings screen. Remembers the ones Android won't ask about again (she said
+ * no twice), so the next tap goes to the app's settings instead of doing nothing. [onRefresh] re-reads the state.
+ */
+@Composable
+internal fun rememberPermAsker(onRefresh: () -> Unit): (Perm) -> Unit {
+    val ctx = LocalContext.current
+    val activity = ctx as? ComponentActivity
 
     // Permissions Android will no longer show a dialog for: she said no twice, so the next tap opens settings.
     var blocked by remember { mutableStateOf(emptySet<Perm>()) }
@@ -267,34 +303,7 @@ internal fun PermissionList(
             Perm.RIDES -> openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false)
         }
     }
-
-    val visible = visiblePerms()
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        visible.filter { it.required }.forEach { perm ->
-            Column(Modifier.fillMaxWidth().bringIntoViewRequester(requesters.getValue(perm))) {
-                if (perm == Perm.KEEP_RUNNING) {
-                    KeepRunningCard(deviceOem(), granted[perm] == true, onOpen = { ask(perm) }, onDone = {
-                        RunState.setBackgroundDone(ctx, true)
-                        onRefresh()
-                    })
-                } else {
-                    PermCard(perm, granted[perm] == true, enabled = perm != Perm.LOCATION_ALWAYS || granted[Perm.LOCATION] == true) { ask(perm) }
-                }
-                if (problemPerm == perm && granted[perm] != true) {
-                    ProblemText(
-                        if (perm == Perm.KEEP_RUNNING) stringResource(R.string.perm_keep_needed)
-                        else stringResource(R.string.perm_needed),
-                    )
-                }
-            }
-        }
-        // Each optional card says so itself, after its title, so there is no separate heading to read around.
-        visible.filter { !it.required }.forEach { perm ->
-            Column(Modifier.fillMaxWidth().bringIntoViewRequester(requesters.getValue(perm))) {
-                PermCard(perm, granted[perm] == true, enabled = true) { ask(perm) }
-            }
-        }
-    }
+    return ::ask
 }
 
 private fun androidPermissionOf(perm: Perm): String = when (perm) {
@@ -320,7 +329,7 @@ internal fun oemSteps(oem: Oem): List<Int> = when (oem) {
  * whether she did it, so the button that settles it is hers to press: Done.
  */
 @Composable
-private fun KeepRunningCard(oem: Oem, isDone: Boolean, onOpen: () -> Unit, onDone: () -> Unit) {
+internal fun KeepRunningCard(oem: Oem, isDone: Boolean, onOpen: () -> Unit, onDone: () -> Unit) {
     val c = Saathi.colors
     val shape = RoundedCornerShape(20.dp)
     Column(
