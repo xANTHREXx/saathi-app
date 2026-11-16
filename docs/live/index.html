@@ -1,42 +1,108 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>Saathi live location</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
- body{margin:0;font:16px system-ui,sans-serif;background:#1a1d21;color:#ecedea}
- header{padding:14px 16px;display:grid;gap:4px} h1{margin:0;font-size:20px}
- #map{height:70vh} .muted{color:#a3a9af;font-size:14px} .ev{color:#f2b705}
+ /* Same cloth as the app: indigo at night, resist white by day. Madder only where something is wrong. */
+ :root{--bg:#F5F6FA;--s1:#FFFFFF;--s2:#EEF0F7;--ink:#11162A;--ink2:#4D5675;--brand:#2E3F86;--brand-c:#DCE2FF;--on-brand-c:#18245A;
+  --madder:#B42A23;--madder-c:#FFDAD5;--on-madder-c:#5A1714;--ok:#1E7A4C;--hair:rgba(13,18,34,.1);
+  --tiles:grayscale(1) sepia(.2) hue-rotate(185deg) saturate(.9) brightness(1.04) contrast(.9)}
+ @media (prefers-color-scheme:dark){:root{--bg:#0D1222;--s1:#141A2E;--s2:#1B2340;--ink:#EEF0F7;--ink2:#AAB2CC;--brand:#8FA2E8;
+  --brand-c:#25336B;--on-brand-c:#DCE2FF;--madder:#C7372F;--madder-c:#5A1714;--on-madder-c:#FFDAD5;--ok:#7BD3A4;--hair:rgba(255,255,255,.08);
+  --tiles:invert(1) grayscale(1) sepia(.55) hue-rotate(190deg) saturate(1.6) brightness(.72) contrast(1.05)}}
+ *{box-sizing:border-box}
+ html,body{height:100%;margin:0}
+ body{font:16px/1.4 "Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+  display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+ #map{flex:1;min-height:42vh;background:var(--s2)}
+ .leaflet-tile-pane{filter:var(--tiles)}
+ .leaflet-container{background:var(--s2);font:inherit}
+ .leaflet-control-attribution{background:color-mix(in srgb,var(--bg) 75%,transparent)!important;color:var(--ink2)!important;border-radius:6px 0 0 0;font-size:11px}
+ .leaflet-control-attribution a{color:var(--ink2)!important}
+ .leaflet-bar{border:1px solid var(--hair)!important;border-radius:14px!important;overflow:hidden;box-shadow:none!important}
+ .leaflet-bar a{background:var(--s1)!important;color:var(--ink)!important;border-bottom:1px solid var(--hair)!important;width:40px!important;height:40px!important;line-height:40px!important}
+ .leaflet-bar a:last-child{border-bottom:0!important}
+
+ /* the sheet: who, where, what happened, what to do */
+ .sheet{position:relative;z-index:500;margin-top:-24px;background:var(--bg);border-radius:28px 28px 0 0;border-top:1px solid var(--hair);
+  padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
+ .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ h1{margin:0;font-size:24px;line-height:28px;font-weight:600;letter-spacing:-.015em}
+ .plate{background:#FAFAF7;color:#121212;font-weight:700;font-size:13px;letter-spacing:.06em;padding:1px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.18)}
+ .status{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:14px}
+ .dot{width:8px;height:8px;border-radius:50%;background:var(--ink2);flex:none}
+ .live .dot{background:var(--ok);animation:pulse 2s ease-out infinite}
+ .stale .dot{background:var(--madder)}
+ @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+ .events{display:flex;flex-wrap:wrap;gap:6px}
+ .events:empty{display:none}
+ .events span{background:var(--madder-c);color:var(--on-madder-c);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+ .call{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s1);border:1px solid var(--hair);border-radius:20px;padding:12px 12px 12px 16px;font-size:14px;color:var(--ink2)}
+ .call a{flex:none;min-height:48px;display:inline-flex;align-items:center;padding:0 20px;border-radius:999px;background:var(--brand-c);color:var(--on-brand-c);font-weight:600;font-size:15px;text-decoration:none}
+ .call a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+ .me{width:44px;height:44px;position:relative}
+ .me::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--brand);opacity:.22;animation:halo 2.4s ease-out infinite}
+ .me svg{position:absolute;inset:8px;width:28px;height:28px;filter:drop-shadow(0 0 0 #fff)}
+ @keyframes halo{0%{transform:scale(.5);opacity:.4}100%{transform:scale(1.15);opacity:0}}
+ @media (prefers-reduced-motion:reduce){.me::before,.live .dot{animation:none}}
 </style></head><body>
-<header><h1 id="who">Saathi alert</h1><div id="when" class="muted">Waiting for her location…</div><div id="ev" class="ev"></div>
-<div class="muted">Call her. If you can't reach her and think she's in danger, call 112.</div></header>
-<div id="map"></div>
+<div id="map" role="img" aria-label="Map showing her last known location"></div>
+<main class="sheet" aria-live="polite">
+ <div class="who"><h1 id="who">Saathi alert</h1><span id="plate" class="plate" hidden></span></div>
+ <div id="status" class="status"><span class="dot"></span><span id="when">Waiting for her location…</span></div>
+ <div id="ev" class="events"></div>
+ <div class="call"><span>Call her. If you can't reach her and think she's in danger, call 112.</span><a href="tel:112">Call 112</a></div>
+</main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
 <script>
 const token = (new URLSearchParams(location.search).get('t') || '').replace(/[^0-9a-f]/g, '');
-const when = document.getElementById('when');
-const map = L.map('map').setView([20.6, 78.9], 4);
+const when = document.getElementById('when'), status = document.getElementById('status');
+const map = L.map('map', {zoomControl: false}).setView([20.6, 78.9], 4);
+L.control.zoom({position: 'topright'}).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
-let marker;
+// Her mark is the app's ajrakh star: two squares, one turned 45 degrees.
+const star = '<svg viewBox="-14 -14 28 28" aria-hidden="true"><g fill="#fff"><rect x="-10" y="-10" width="20" height="20" transform="scale(1.18)"/><rect x="-10" y="-10" width="20" height="20" transform="rotate(45) scale(1.18)"/></g>'
+  + '<g fill="var(--brand)"><rect x="-10" y="-10" width="20" height="20"/><rect x="-10" y="-10" width="20" height="20" transform="rotate(45)"/></g></svg>';
+const icon = L.divIcon({className: '', html: '<div class="me">' + star + '</div>', iconSize: [44, 44], iconAnchor: [22, 22]});
+let marker, lastT = 0;
+function ago(t) {
+  const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
+  return m < 1 ? 'just now' : m === 1 ? '1 min ago' : m < 60 ? m + ' min ago' : new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+function paint() {
+  if (!lastT) return;
+  const fresh = Date.now() / 1000 - lastT < 120;
+  status.className = 'status ' + (fresh ? 'live' : 'stale');
+  when.textContent = 'Location ' + ago(lastT) + ' · ' + new Date(lastT * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+setInterval(paint, 20000);
+function say(text) { lastT = 0; status.className = 'status'; when.textContent = text; }
 async function tick() {
   let s;
   try {
     const r = await fetch(window.SAATHI_API + '/live/' + token + '/state');
-    if (r.status === 410) { when.textContent = 'This link has expired.'; return; }
+    if (r.status === 410) return say('This link has expired.');
     s = await r.json();
   } catch (e) {
     when.textContent = "Can't reach the server. Retrying…";
     return setTimeout(tick, 10000);
   }
-  document.getElementById('who').textContent = s.name + (s.plate ? ' · vehicle ' + s.plate : '');
-  document.getElementById('ev').textContent = s.events.join(' · ');
+  document.getElementById('who').textContent = s.name;
+  const plate = document.getElementById('plate');
+  plate.hidden = !s.plate; plate.textContent = s.plate || ''; plate.setAttribute('aria-label', 'vehicle ' + (s.plate || ''));
+  const ev = document.getElementById('ev');
+  ev.replaceChildren(...s.events.map(e => Object.assign(document.createElement('span'), {textContent: e})));
   if (s.last) {
     const p = [s.last.lat, s.last.lng];
-    marker ? marker.setLatLng(p) : (marker = L.marker(p).addTo(map), map.setView(p, 16));
-    when.textContent = 'Location at ' + new Date(s.last.t * 1000).toLocaleTimeString();
+    if (marker) marker.setLatLng(p); else { marker = L.marker(p, {icon, keyboard: false}).addTo(map); map.setView(p, 16); }
+    lastT = s.last.t; paint();
   }
   setTimeout(tick, 10000);
 }
-if (token.length === 32) tick(); else when.textContent = 'This link is incomplete. Ask her to send it again.';
+if (token.length === 32) tick(); else say('This link is incomplete. Ask her to send it again.');
 </script></body></html>

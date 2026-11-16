@@ -1,6 +1,6 @@
 ---
 name: Saathi
-description: A night-commute companion for Android. Her trip is drawn as a thread of stamped ajrakh stars on indigo cloth.
+description: A night-commute companion for Android. Her trip is drawn as one bright line on indigo cloth, with an ajrakh star only where an alert was raised.
 colors:
   night-indigo-ground: "#0D1222"
   night-surface-1: "#141A2E"
@@ -17,6 +17,7 @@ colors:
   night-on-madder-container: "#FFDAD5"
   night-alum: "#E7B94A"
   night-ok: "#7BD3A4"
+  night-trip-line: "#F4C048"
   night-hair: "#FFFFFF14"
   night-star-off: "#FFFFFF24"
   day-resist-ground: "#F5F6FA"
@@ -34,6 +35,7 @@ colors:
   day-on-madder-container: "#5A1714"
   day-alum: "#8A5F00"
   day-ok: "#1E7A4C"
+  day-trip-line: "#C98A00"
   day-hair: "#0D12221A"
   day-star-off: "#2E3F8626"
   plate-white: "#FAFAF7"
@@ -243,7 +245,7 @@ components:
 
 **Creative North Star: "Indigo Cloth, Stamped Thread"**
 
-Saathi is dyed like Ajrakh cloth. Night is indigo ground and day is resist white. Madder red is the costly dye, so it goes only on help and alerts. Alum gold is the mordant, the attention colour that shows before anything is sent. The one motif is the eight-point ajrakh star, two squares with one turned 45 degrees. It appears as the app mark, and it is also the trip thread: one star is stamped onto her route for each minute Saathi watches. When the trip stalls, the newest star turns alum and the stamping stops.
+Saathi is dyed like Ajrakh cloth. Night is indigo ground and day is resist white. Madder red is the costly dye, so it goes only on help and alerts. Alum gold is the mordant, the attention colour that shows before anything is sent. The one motif is the eight-point ajrakh star, two squares with one turned 45 degrees. It appears as the app mark, on ready protections, and on a trip only where an alert was raised. The watched trip itself is one plain bright line in zari gold, which runs into alum when the trip stalls.
 
 Screens follow a map-and-sheet trip layout like Pixel and Maps. A calm, luminance-only map sits at the top, and a 28dp sheet carries the line diagram. Help is pinned below the scroll so it never leaves her thumb. Density is low and controls are large: every target is at least 48dp and the help row is at least 140dp. Each screen has exactly one full-contrast "reversed plate", the thing to press. Depth comes from tonal steps and hairlines, never from shadows.
 
@@ -252,7 +254,7 @@ Native Android: Jetpack Compose with Material 3 roles. Every colour above maps o
 **Key Characteristics:**
 - Indigo night ground with three tonal surface steps, and a resist-white day ground with white surfaces.
 - Madder reserved for help and alerts. Alum for stalls, check-ins and pre-send attention.
-- Eight-point ajrakh star as both the mark and the trip thread, stamped one per watched minute.
+- Eight-point ajrakh star as the mark, and on a trip only where an alert was raised; the watched trip is one bright line.
 - One reversed plate per screen: Hold for help normally, I'm okay during an alert or check-in.
 - Figtree in one family at weights 400 to 700, with system Noto for Kannada and Devanagari.
 - Flat and tonal throughout, with 1dp hairlines instead of boxes or shadows.
@@ -376,10 +378,14 @@ There is exactly one full-contrast plate per screen.
 - **Style:** M3 `NavigationBar` on surface 1 with Rounded icons and labelMedium labels. The active item shows the indigo-container indicator.
 
 ### Line Diagram (signature)
-A vertical trip line. It shows a dim start station (ink-3 ring, fg2 title), then a 2dp star-off rail carrying 14dp stars, one per watched minute. The newest five are shown, with two faint off-stars when the thread runs further back. Next come alum-filled event stations, then her own 18dp indigo station. Each new star stamps in: it lands at 1.6x scale and 35% ink, then settles to 1x over 200ms and full ink over 260ms, with an emphasized-decelerate curve. When a stall begins, the newest star turns alum and only three stars show. **During an alert the history steps aside:** only the stop and her own station remain. With reduce-motion on, stars appear without the stamp.
+A vertical trip line. It shows a dim start station (ink-3 ring, fg2 title), then the watched stretch as one plain 4dp line in `tripLine` with round caps, the same line the map draws. It is 22dp plus 4dp per watched minute, capped at 12 minutes, and grows over 260ms on the arrive curve. When a stall begins, its lower end runs into alum over 240ms. Next come alum-filled event stations, then an "Alert sent from here" station for each earlier alert on the trip, drawn as a madder ajrakh star with a white edge, then her own 18dp station in the trip-line hue. **During an alert the history steps aside:** only the stop and her own station remain, and her station becomes the madder star. **Stars mark only where an alert was raised**, on the line and on the map alike. The check-in screen's stalled thread is the same rule laid flat: the bright line runs into alum and fades out.
 
 ### Trip Map
-osmdroid tiles pass through a luminance-only colour matrix. At night it is inverted onto the indigo ramp (10,14,30 to 52,64,110). By day it maps onto a pale indigo ramp (190,196,214 to 250,251,253). Streets read as quiet structure. Her route draws as a 60%-alpha ink-3 hairline, with ajrakh stars stamped every 34px (in indigo while on a trip, in ink-3 afterwards). Her position is an indigo dot with a white ring inside a 20% indigo halo. With no fix yet, the map shows an 18%-opacity star on surface 2.
+osmdroid tiles pass through a luminance-only colour matrix (`saathiStyle` in `ui/SaathiMap.kt`, shared by every map). At night it is inverted onto the indigo ramp (10,14,30 to 52,64,110). By day it maps onto a pale indigo ramp (190,196,214 to 250,251,253). Streets read as quiet structure. While she is watched, her route is one plain bright line in `SaathiColors.tripLine` (zari gold, #F4C048 by night, #C98A00 by day): 4.5dp on a 7.5dp casing of the ground colour, round caps and joins. Afterwards it settles to ink-3. The expected route runs underneath at 33% of the same hue, 4dp. **On the map, ajrakh stars mark only where an alert was raised:** a madder star with a white edge (10.5dp edge, 8.5dp fill) at each `UiState.alertFixes` point. Her position is a dot with a white ring inside a 20% halo, in the trip line's hue on a trip and indigo otherwise. With no fix yet, the map shows an 18%-opacity star on surface 2.
+
+### Community Map
+The map runs edge to edge in the system theme. Everything else floats over it as map panels: surface 1 at 97%, a 1dp hair border, 28dp corners. The top panel holds back, the titleLarge title, the explanation, the After 9 pm / All day chips (18dp corners, indigo container when selected) and a sample-data tag. Loading is a 2dp line under that panel. The foot holds the band legend, a 48dp recentre button, the note about reports near her (a madder dot, not a madder ground), an offline row with Try again, and the map credit.
+Reports are drawn as **banded cloth** (`BandHeatOverlay`). Each report adds a cone of warmth that fades to nothing at 220m, the cones add up, and the sum is cut into three stepped bands (thresholds 0.3, 0.75, 1.25) filled with madder at 18%, 32% and 48%, with a crisp madder contour at each step (1, 1.4 and 1.8dp). The fills stay light enough that streets read through them, so a warm patch can be placed, and no single report is ever drawn. The legend shows the three steps, not a gradient.
 
 ### Told Banner
 A madder-container row with 20dp corners and 14dp padding. It holds a 36dp madder disc with a white check, a titleSmall "X and Y were told", and a bodySmall line at 80% stating what was sent and that Saathi doesn't call 112.
@@ -440,7 +446,7 @@ Night ground with 28dp corners. One madder Help tile (22dp corners, 30sp bold wh
 - **Do** step the help plate back to helpContainer as a "Help already raised" status while an alert is active, with no press handler.
 - **Do** hide End trip and Check plate during a check-in or alert, and make End trip arm on the first tap ("Tap again to end", disarming after 4 seconds).
 - **Do** pin help outside the scroll, under a 1dp hair rule.
-- **Do** stamp one ajrakh star per watched minute, and turn the newest one alum when the trip stalls.
+- **Do** draw her watched trip as one plain bright line in `tripLine`, run it into alum when the trip stalls, and stamp an ajrakh star only where an alert was raised.
 - **Do** use alum for anything that asks for attention before a message is sent.
 - **Do** let containers grow with font scale (`heightIn(min)` with intrinsic height) rather than clip names.
 - **Do** use the indigo tile for the in-app mark, and keep the madder launcher icon.
