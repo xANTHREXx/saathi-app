@@ -2,7 +2,7 @@
 
 For a native Hindi speaker to check quickly. Every string the app shows is in the tables below, grouped by screen. Rows marked ⚠ are the ones I am least sure of; the reason is in the Notes column. The Hindi file is `android/app/src/main/res/values-hi/strings.xml`; the English is `res/values/strings.xml`. Fix a string there and it is live in the app.
 
-Counts: 471 entries (15 are plurals with a "one" and an "other" form, so some entries have two Hindi sentences).
+Counts: 477 entries (15 are plurals with a "one" and an "other" form, so some entries have two Hindi sentences).
 
 ## Not translated, on purpose
 
@@ -154,6 +154,7 @@ Counts: 471 entries (15 are plurals with a "one" and an "other" form, so some en
 | `line_min_watched_quiet` | one: %1$d min watched, all quiet<br>other: %1$d min watched, all quiet | one: %1$d मिनट नज़र रखी, सब शांत<br>other: %1$d मिनट नज़र रखी, सब शांत |  |
 | `line_min_watched` | one: %1$d min watched<br>other: %1$d min watched | one: %1$d मिनट नज़र रखी<br>other: %1$d मिनट नज़र रखी |  |
 | `line_ends_with_ride` | Ends on its own when the %1$s ride ends. | %1$s की राइड खत्म होते ही यह अपने-आप बंद हो जाएगा। |  |
+| `line_alert_raised` | Alert sent from here | यहाँ से अलर्ट भेजा गया | New 2026-11-16, not yet reviewed. Label on the trip line where an alert was raised. |
 | `event_long_stop` | one: stopped %1$d min<br>other: stopped %1$d min | one: %1$d मिनट से रुके हैं<br>other: %1$d मिनट से रुके हैं | English starts lowercase; the app capitalises where it needs to. |
 | `event_off_route` | %1$d m off route | रास्ते से %1$d मीटर दूर |  |
 | `event_late` | one: %1$d min past arrival time<br>other: %1$d min past arrival time | one: पहुँचने के तय समय से %1$d मिनट देर<br>other: पहुँचने के तय समय से %1$d मिनट देर |  |
@@ -621,6 +622,11 @@ Settings now opens on a count of seven protections, each a row that opens its ow
 | `map_sub` | Where women reported something, even small things, in the last 90 days. Never names, never exact places. | पिछले 90 दिनों में महिलाओं ने कहाँ कुछ रिपोर्ट किया, छोटी बातें भी। नाम कभी नहीं, सटीक जगह कभी नहीं। |  |
 | `map_after_9` | After 9 pm | रात 9 बजे के बाद |  |
 | `map_all_day` | All day | पूरे दिन |  |
+| `map_retry` | Try again | फिर कोशिश करें | New 2026-11-16, not yet reviewed. |
+| `map_back` | Back | वापस | New 2026-11-16, not yet reviewed. Back button on the map. |
+| `map_recenter` | Back to where I am | मेरी जगह पर वापस | New 2026-11-16, not yet reviewed. Recentre button on the map. |
+| `map_legend_less` | Fewer | कम | New 2026-11-16, not yet reviewed. Low end of the report legend. |
+| `map_legend_more` | More | ज़्यादा | New 2026-11-16, not yet reviewed. High end of the report legend. |
 | `map_offline` | No connection. The map needs data. | इंटरनेट नहीं है। मैप के लिए डेटा चाहिए। |  |
 | `map_note` | one: %1$d report within %2$d m of here in the last 90 days.<br>other: %1$d reports within %2$d m of here in the last 90 days. | one: पिछले 90 दिनों में यहाँ से %2$d मीटर के अंदर %1$d रिपोर्ट।<br>other: पिछले 90 दिनों में यहाँ से %2$d मीटर के अंदर %1$d रिपोर्ट। |  |
 | `map_note_night` | one: %1$d report after 9 pm within %2$d m of here in the last 90 days.<br>other: %1$d reports after 9 pm within %2$d m of here in the last 90 days. | one: पिछले 90 दिनों में यहाँ से %2$d मीटर के अंदर रात 9 बजे के बाद %1$d रिपोर्ट।<br>other: पिछले 90 दिनों में यहाँ से %2$d मीटर के अंदर रात 9 बजे के बाद %1$d रिपोर्ट। |  |

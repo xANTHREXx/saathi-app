@@ -72,9 +72,7 @@
                   <g stroke="#161D35" stroke-width="5" fill="none"><path d="M-20 160 L 380 170" /><path d="M150 -20 L 160 320" /><path d="M320 -20 L 300 320" /></g>
                   <path id="route" d="M40 270 C 70 210 90 180 150 160 S 240 120 300 60" fill="none" stroke="#6F7899" stroke-opacity="0.6" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" />
                 </svg>
-                <div class="star" style="left:58px; top:236px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-                <div class="star" style="left:92px; top:190px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-                <div class="star" style="left:135px; top:166px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
+                <svg style="position:absolute;left:0;top:0" width="360" height="300" viewBox="0 0 360 300"><path id="walkmap" d="M40 270 L58 236 L92 190 L135 166 L176 154 L196 140 L232 116" fill="none" stroke="#F4C048" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="0.2651" /></svg>
                 <div id="halo" style="position:absolute; left:176px; top:154px; width:40px; height:40px; margin:-20px 0 0 -20px; border-radius:50%; background:rgba(143,162,232,0.2)"></div>
                 <div id="me" style="position:absolute; left:176px; top:154px; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:var(--brand); box-shadow:0 0 0 3px #fff"></div>
               </div>
@@ -85,11 +83,7 @@
                 <div class="t-min"><b id="tmin">6</b><span data-t="watched"></span></div>
                 <div class="t-dest"><i class="dot" style="background:var(--ok)"></i><span data-t="dest"></span></div>
                 <div class="rail"></div>
-                <div class="star" style="left:34px; top:168px; width:14px; height:14px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-                <div class="star" style="left:34px; top:190px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-                <div class="star" style="left:34px; top:212px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-                <div id="s4" class="star" style="left:34px; top:234px"><svg id="s4f" fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-                <div id="s5" class="star" style="left:34px; top:256px"><svg id="s5f" fill="var(--brand)"><use href="#ajrakh" /></svg></div>
+                <div class="walkline" style="position:absolute; left:32px; top:168px; width:4px; height:88px; border-radius:2px; background:#F4C048"></div>
                 <div class="you"></div>
                 <div class="you-t" data-t="you"></div>
                 <div class="you-s" data-t="quiet"></div>
@@ -107,8 +101,8 @@
               <div class="c-title" data-t="title"></div>
               <div class="c-body" data-t="body"></div>
               <svg class="c-thread" viewBox="0 0 330 16">
-                <g fill="#EEF0F7"><use href="#ajrakh" x="0" width="14" height="14" /><use href="#ajrakh" x="20" width="14" height="14" /><use href="#ajrakh" x="40" width="14" height="14" /><use href="#ajrakh" x="60" width="14" height="14" /><use href="#ajrakh" x="80" width="14" height="14" /><use href="#ajrakh" x="100" width="14" height="14" /><use href="#ajrakh" x="120" width="14" height="14" /><use href="#ajrakh" x="140" width="14" height="14" /></g>
-                <use href="#ajrakh" x="160" width="14" height="14" fill="var(--alum)" /><use href="#ajrakh" x="180" width="14" height="14" fill="var(--alum)" opacity="0.6" /><use href="#ajrakh" x="200" width="14" height="14" fill="var(--alum)" opacity="0.3" />
+                <defs><linearGradient id="stall" x1="6" x2="324" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F4C048" /><stop offset="0.62" stop-color="#F4C048" /><stop offset="0.74" stop-color="#E7B94A" /><stop offset="1" stop-color="#E7B94A" stop-opacity="0" /></linearGradient></defs>
+                <line x1="6" y1="8" x2="324" y2="8" stroke="url(#stall)" stroke-width="4" stroke-linecap="round" />
               </svg>
               <div class="c-stalled" data-t="stalled"></div>
               <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#252F52" stroke-width="12" /><circle id="arc" cx="100" cy="100" r="92" fill="none" stroke="var(--alum)" stroke-width="12" stroke-linecap="round" stroke-dasharray="578" stroke-dashoffset="0" /></svg></div>
@@ -165,13 +159,16 @@
       gsap.set("#told", { opacity: 0 });
       gsap.set("#finger", { left: 352, top: 740 });
 
+      const wp = { v: 0.7349 };
+      const drawW = () => (document.getElementById("walkmap").setAttribute("stroke-dashoffset", String(1 - wp.v)));
+      drawW();
       const tl = gsap.timeline({ paused: true });
 
-      // 0.0 – 1.5  The ride is moving; Saathi stamps a star a minute.
+      // 0.0 – 1.5  The ride is moving; the trip is drawn as one plain line.
       tl.to("#me", { left: 196, top: 140, duration: 1.2, ease: "power1.inOut" }, 0.1);
       tl.to("#halo", { left: 196, top: 140, duration: 1.2, ease: "power1.inOut" }, 0.1);
-      // It stops: the newest star turns alum, the dot follows.
-      tl.to("#s5f", { fill: "#E7B94A", duration: 0.25 }, 1.3);
+      tl.fromTo(wp, { v: 0.7349 }, { v: 0.8305, duration: 1.2, ease: "power1.inOut", onUpdate: drawW, immediateRender: false }, 0.1);
+      // It stops: the status dot turns alum.
       tl.to("#tdot", { backgroundColor: "#E7B94A", duration: 0.25 }, 1.3);
 
       // 1.7  The check-in rises over everything, the phone buzzes.
@@ -189,18 +186,17 @@
       tl.to("#finger", { scale: 1, opacity: 0, duration: 0.25, ease: "power2.out" }, 4.3);
       tl.to("#okay", { scale: 1, backgroundColor: "#EEF0F7", duration: 0.2, ease: "power2.out" }, 4.3);
 
-      // 4.4  Answered: the check-in steps away, the thread goes quiet again, a new star stamps.
+      // 4.4  Answered: the check-in steps away, the status goes quiet again.
       tl.to("#checkin", { yPercent: 100, duration: 0.45, ease: "power3.in" }, 4.45);
       tl.to("#cam", { ...at(1.12, 352, 330), duration: 0.8, ease: "power2.inOut" }, 4.5);
-      tl.to("#s5f", { fill: "#8FA2E8", duration: 0.3 }, 4.95);
       tl.to("#tdot", { backgroundColor: "#7BD3A4", duration: 0.3 }, 4.95);
       tl.to("#me", { left: 232, top: 116, duration: 1.0, ease: "power1.inOut" }, 5.0);
       tl.to("#halo", { left: 232, top: 116, duration: 1.0, ease: "power1.inOut" }, 5.0);
+      tl.fromTo(wp, { v: 0.8305 }, { v: 1, duration: 1.0, ease: "power1.inOut", onUpdate: drawW, immediateRender: false }, 5.0);
       tl.call(() => {}, null, 5.4);
       tl.fromTo(mins, { v: 6 }, { v: 7, duration: 0.01, onUpdate: () => (document.getElementById("tmin").textContent = String(Math.round(mins.v))) }, 5.4);
 
       // 6.3  It stalls again, and this time nobody answers.
-      tl.to("#s5f", { fill: "#E7B94A", duration: 0.25 }, 6.3);
       tl.to("#tdot", { backgroundColor: "#E7B94A", duration: 0.25 }, 6.3);
       tl.set(ring, { v: 3, onComplete: paint, onReverseComplete: paint }, 6.6);
       tl.to("#checkin", { yPercent: 0, duration: 0.6, ease: "expo.out" }, 6.7);
@@ -218,10 +214,11 @@
       tl.to("#cam", { ...at(1.12, 352, 330), duration: 0.6, ease: "power2.inOut" }, 12.3);
       tl.to("#told", { opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in" }, 12.4);
       tl.set("#checkin", { yPercent: 100 }, 12.4);
-      tl.set(["#s5f"], { fill: "#8FA2E8" }, 12.4);
+      
       tl.set("#tdot", { backgroundColor: "#7BD3A4" }, 12.4);
       tl.set(mins, { v: 6, onComplete: () => (document.getElementById("tmin").textContent = "6") }, 12.4);
       tl.to(["#me", "#halo"], { left: 176, top: 154, duration: 0.55, ease: "power2.inOut" }, 12.4);
+      tl.fromTo(wp, { v: 1 }, { v: 0.7349, duration: 0.55, ease: "power2.inOut", onUpdate: drawW, immediateRender: false }, 12.4);
       tl.set("#told", { filter: "blur(0px)" }, 12.99);
 
       paint();

@@ -35,13 +35,8 @@
                 <g stroke="#161D35" stroke-width="5" fill="none"><path d="M-20 178 L 380 190" /><path d="M156 -20 L 166 350" /><path d="M318 -20 L 300 350" /></g>
                 <path id="route" d="M30 312 C 64 236 96 196 156 176 S 250 132 318 56" fill="none" stroke="#6F7899" stroke-opacity="0.55" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" />
               </svg>
-              <!-- Stars stamped along the walked route, one per minute -->
-              <div id="m1" class="ms" style="left:44px; top:282px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-              <div id="m2" class="ms" style="left:70px; top:232px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-              <div id="m3" class="ms" style="left:104px; top:197px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-              <div id="m4" class="ms" style="left:146px; top:179px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-              <div id="m5" class="ms" style="left:196px; top:162px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
-              <div id="m6" class="ms" style="left:244px; top:136px"><svg fill="var(--brand)"><use href="#ajrakh" /></svg></div>
+              <!-- The watched stretch: one plain bright line, no stars (stars mean an alert) -->
+              <svg style="position:absolute;left:0;top:0" width="360" height="330" viewBox="0 0 360 330"><path id="walked" d="M30 312 L44 282 L70 232 L104 197 L146 179 L196 162 L244 136 L292 92" fill="none" stroke="#F4C048" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" /></svg>
               <div id="halo" style="position:absolute; left:30px; top:312px; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:rgba(143,162,232,0.2)"></div>
               <div id="me" style="position:absolute; left:30px; top:312px; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:var(--brand); box-shadow:0 0 0 3px #fff"></div>
             </div>
@@ -70,28 +65,34 @@
       const at = (s, px, py) => ({ scale: s, x: 360 - s * px, y: 360 - s * py });
       // Wide on the map first, then settle on the whole trip card.
       gsap.set("#cam", at(1.5, 300, 250));
-      gsap.set([".ms"], { opacity: 0, scale: 1.6 });
-      const mins = { v: 0 };
+            const mins = { v: 0 };
       const showMin = () => (document.getElementById("tmin").textContent = String(Math.round(mins.v)));
       showMin();
 
       const tl = gsap.timeline({ paused: true });
-      // The auto moves along her route; a star is stamped behind it each "minute".
-      const pts = [[44, 282], [70, 232], [104, 197], [146, 179], [196, 162], [244, 136], [292, 92]];
-      pts.forEach(([x, y], i) => {
+      // The auto moves along her route and the line grows behind it; the clock counts a minute per leg.
+      const pts = [[30, 312], [44, 282], [70, 232], [104, 197], [146, 179], [196, 162], [244, 136], [292, 92]];
+      const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+      const total = seg.reduce((a, b) => a + b, 0);
+      const cum = []; seg.reduce((a, l, i) => (cum[i] = (a + l) / total, a + l), 0);
+      const prog = { v: 0 };
+      const draw = () => (document.getElementById("walked").setAttribute("stroke-dashoffset", String(1 - prog.v)));
+      // One number drives the line: piecewise-linear, one leg per "minute", matching the dot.
+      const legs = (x) => { const k = Math.min(x, 0.9999) * 7, i = Math.floor(k), c0 = i ? cum[i - 1] : 0; return c0 + (cum[i] - c0) * (k - i); };
+      draw();
+      tl.fromTo(prog, { v: 0 }, { v: 1, duration: 5.25, ease: legs, onUpdate: draw, immediateRender: false }, 0.2);
+      pts.slice(1).forEach(([x, y], i) => {
         const t = 0.2 + i * 0.75;
         tl.to(["#me", "#halo"], { left: x, top: y, duration: 0.75, ease: "none" }, t);
-        if (i < 6) {
-          // Stamp: lands at 1.6x and 35% ink, settles to 1x over 200 ms (DESIGN.md "stamp").
-          tl.fromTo(`#m${i + 1}`, { opacity: 0.35, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.26, ease: "expo.out", immediateRender: false }, t + 0.75);
-          tl.to(mins, { v: i + 1, duration: 0.01, onUpdate: showMin }, t + 0.75);
-        }
+        if (i < 6) tl.to(mins, { v: i + 1, duration: 0.01, onUpdate: showMin }, t + 0.75);
       });
-      // Pull back to the whole trip card while the thread keeps growing.
+      // Pull back to the whole trip card while the line keeps growing.
       tl.to("#cam", { ...at(1.22, 352, 330), duration: 1.4, ease: "power2.inOut" }, 3.2);
 
-      // 8.3 – 9  Reset for the loop: the thread lifts, the camera returns.
-      tl.to(".ms", { opacity: 0, duration: 0.3, ease: "power2.in" }, 8.3);
+      // 8.3 – 9  Reset for the loop: the line fades, the camera returns.
+      tl.fromTo("#walked", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 8.3);
+      tl.fromTo(prog, { v: 1 }, { v: 0, duration: 0.01, onUpdate: draw, immediateRender: false }, 8.9);
+      tl.set("#walked", { opacity: 1 }, 8.95);
       tl.to(["#me", "#halo"], { left: 30, top: 312, duration: 0.6, ease: "power2.inOut" }, 8.3);
       tl.to("#cam", { ...at(1.5, 300, 250), duration: 0.65, ease: "power2.inOut" }, 8.3);
       tl.to(mins, { v: 0, duration: 0.01, onUpdate: showMin }, 8.5);
