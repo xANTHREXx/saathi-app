@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -185,14 +186,16 @@ private fun CheckIn(onOk: () -> Unit, onClose: () -> Unit, onDone: () -> Unit) {
     }
 }
 
-/** The trip thread, stopped: stamped stars, then the newest ones fading in alum. */
+/** The trip line, stopped: the bright watched line runs into alum and fades where the trip stalled. */
 @Composable
 private fun StalledThread(modifier: Modifier = Modifier) {
     val c = Saathi.colors
     Column(modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(10) { Star(c.starOn, 12.dp) }
-            Star(c.alum, 12.dp); Star(c.alum.copy(alpha = 0.55f), 12.dp); Star(c.alum.copy(alpha = 0.25f), 12.dp)
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val y = size.height / 2
+            drawLine(androidx.compose.ui.graphics.Brush.horizontalGradient(
+                0f to c.tripLine, 0.62f to c.tripLine, 0.74f to c.alum, 1f to c.alum.copy(alpha = 0f)),
+                Offset(6.dp.toPx(), y), Offset(size.width - 6.dp.toPx(), y), 4.dp.toPx(), cap = StrokeCap.Round)
         }
         Text(stringResource(R.string.checkin_stalled), style = MaterialTheme.typography.bodySmall, color = c.fg2, modifier = Modifier.padding(top = 8.dp))
     }

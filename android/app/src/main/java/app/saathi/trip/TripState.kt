@@ -32,6 +32,8 @@ data class UiState(
     val plateCheck: String? = null,
     /** When the current trip started, for the watched-minutes thread. */
     val startedAtMs: Long = 0,
+    /** Where an alert was raised on this trip: the map stamps an ajrakh star at each, and only there. */
+    val alertFixes: List<Fix> = emptyList(),
     /** This trip's fixes, newest last, capped, for the map line. */
     val trail: List<Fix> = emptyList(),
     /** Saved place the trip started at, and where it's headed (guessed or picked). */

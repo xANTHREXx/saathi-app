@@ -118,14 +118,13 @@ internal fun ContactsStep(
     }
 
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
-            LoopingClip(
-                clip = R.raw.onb_contacts,
-                poster = R.drawable.onb_contacts_poster,
-                contentDescription = stringResource(R.string.onb_clip_contacts_desc),
-                modifier = Modifier.size(160.dp),
-            )
-        }
+        LoopingClip(
+            clip = R.raw.onb_contacts,
+            poster = R.drawable.onb_contacts_poster,
+            contentDescription = stringResource(R.string.onb_clip_contacts_desc),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(16.dp))
 
         Text(stringResource(R.string.setup_contacts_title), style = MaterialTheme.typography.headlineMedium)
         Text(

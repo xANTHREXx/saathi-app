@@ -26,6 +26,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -120,6 +121,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -479,15 +481,12 @@ private fun OnTrip(s: UiState) {
 
 /**
  * Her trip as a line: where it started, anything the watcher noticed, and her, with the watched
- * stretch stamped in ajrakh stars, one per minute (the newest few, once a trip runs long).
+ * stretch as one bright line, and an ajrakh star only where an alert was raised.
  */
 @Composable
 private fun LineDiagram(s: UiState, minutes: Int) {
     val c = Saathi.colors
     val ctx = LocalContext.current
-    // When the trip stalls, the stop and her own station matter more than history: show fewer stars.
-    val shown = minutes.coerceIn(0, if (s.checkInEndsAtMs != null || s.alertActive) 3 else 5)
-    val firstShown = remember { shown }
     val stalled = s.checkInEndsAtMs != null || s.alertActive
 
     Column {
@@ -502,31 +501,16 @@ private fun LineDiagram(s: UiState, minutes: Int) {
             sub = listOfNotNull(s.app, s.plateCheck?.let { if (parsePlateCheck(it)?.matched ?: it.startsWith("match")) plateMatched else plateMismatch })
                 .joinToString(" · ").ifBlank { null },
             dim = true)
-        Row {
-            // The stars sit on a hairline rail, so they read as one thread, not loose beads.
-            val rail = c.starOff
-            Column(Modifier.width(26.dp).drawBehind {
-                drawLine(rail, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 2.dp.toPx())
-            }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                // A long trip shows its newest few; two faint stars say the thread runs further back.
-                if (minutes > shown) { Star(c.starOff, 8.dp); Star(c.starOff, 10.dp) }
-                repeat(shown) { i ->
-                    val newest = i == shown - 1
-                    // A slight, fixed tilt per star, like a hand-placed block.
-                    ThreadStar(newest && stalled, stamp = i >= firstShown, tilt = ((i * 37) % 9 - 4).toFloat())
-                }
-                if (shown == 0) Box(Modifier.width(3.dp).height(18.dp).background(c.starOff, RoundedCornerShape(2.dp)))
-            }
-            // Only the newest stars fit; say how much of the thread runs further back.
-            if (minutes > shown) Text(pluralStringResource(R.plurals.thread_earlier, minutes - shown, minutes - shown), style = MaterialTheme.typography.bodySmall, color = c.fg2,
-                modifier = Modifier.padding(start = 14.dp, top = 2.dp))
-        }
+        WatchedLine(minutes, stalled)
         }
         s.events.forEach { e ->
             Station(ring = c.alum, title = ctx.eventText(e).capitalised(), sub = ctx.clockTime(e.at * 1000), dim = false, filled = true)
         }
-        Station(ring = MaterialTheme.colorScheme.primary,
+        // Stars mark only where an alert was raised. A live alert stars her own station below instead.
+        if (!s.alertActive) s.alertFixes.forEach { f ->
+            Station(ring = c.help, title = stringResource(R.string.line_alert_raised), sub = ctx.clockTime(f.t * 1000), dim = false, star = true)
+        }
+        Station(ring = if (s.alertActive) c.help else c.tripLine, star = s.alertActive,
             title = s.place.label?.let { stringResource(R.string.line_you_at, it) } ?: stringResource(R.string.line_you),
             sub = when {
                 s.alertActive -> stringResource(R.string.raised_told)
@@ -543,29 +527,30 @@ private fun LineDiagram(s: UiState, minutes: Int) {
 }
 
 /**
- * One watched minute on the thread. When the trip stalls, the newest turns alum with one settle, so she sees
- * where it changed; the same call site for every star, so nothing re-stamps when the thread shortens.
+ * The watched stretch: one plain bright line in the trip-line hue, the same line the map draws. It grows a
+ * little with each watched minute (capped, so a long trip doesn't push the sheet down). When the trip
+ * stalls, its lower end runs into alum, so she sees where it changed.
  */
 @Composable
-private fun ThreadStar(stalledHere: Boolean, stamp: Boolean, tilt: Float) {
+private fun WatchedLine(minutes: Int, stalled: Boolean) {
     val c = Saathi.colors
-    val color by animateColorAsState(if (stalledHere) c.alum else c.starOn, tween(motionMs(240)), label = "stall")
-    val settle = remember { Animatable(1f) }
-    // Already stalled when first shown (opening the app mid check-in) is not a change, so it doesn't settle.
-    val wasStalled = remember { stalledHere }
-    val ms = motionMs(320)
-    LaunchedEffect(stalledHere) {
-        if (stalledHere && !wasStalled && ms > 0) { settle.snapTo(1.35f); settle.animateTo(1f, tween(ms, easing = Arrive)) }
-    }
-    Star(color, 14.dp, stamp = stamp, tilt = tilt, modifier = Modifier.scale(settle.value))
+    val length by animateDpAsState((22 + minutes.coerceAtMost(12) * 4).dp, tween(motionMs(MOVE_MS), easing = Arrive), label = "line")
+    val tail by animateColorAsState(if (stalled) c.alum else c.tripLine, tween(motionMs(240)), label = "stall")
+    Box(Modifier.width(26.dp).height(length + 12.dp).padding(vertical = 6.dp).drawBehind {
+        val x = size.width / 2
+        drawLine(Brush.verticalGradient(0f to c.tripLine, 0.55f to c.tripLine, 1f to tail), Offset(x, 0f), Offset(x, size.height),
+            4.dp.toPx(), cap = StrokeCap.Round)
+    })
 }
 
 @Composable
-private fun Station(ring: Color, title: String, sub: String?, dim: Boolean, filled: Boolean = false, big: Boolean = false) {
+private fun Station(ring: Color, title: String, sub: String?, dim: Boolean, filled: Boolean = false, big: Boolean = false, star: Boolean = false) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.width(26.dp).padding(top = 3.dp), contentAlignment = Alignment.Center) {
             val d = if (big) 18.dp else 14.dp
-            Box(Modifier.size(d).clip(CircleShape).background(if (filled) ring else MaterialTheme.colorScheme.background)
+            // An alert's place is the one station drawn as an ajrakh star, with a white edge so it reads on any ground.
+            if (star) Box(contentAlignment = Alignment.Center) { Star(Color.White, d + 6.dp); Star(ring, d + 2.dp) }
+            else Box(Modifier.size(d).clip(CircleShape).background(if (filled) ring else MaterialTheme.colorScheme.background)
                 .border(3.dp, ring, CircleShape))
         }
         Column {

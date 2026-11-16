@@ -112,6 +112,7 @@
     <string name="line_plate_matched">plate matched</string>
     <string name="line_plate_mismatch">plate didn\'t match</string>
     <string name="line_you">You</string>
+    <string name="line_alert_raised">Alert sent from here</string>
     <string name="line_you_at">You · %1$s</string>
     <string name="line_checking_in">Checking in</string>
     <plurals name="line_min_watched_quiet">
@@ -625,6 +626,11 @@
     <string name="map_after_9">After 9 pm</string>
     <string name="map_all_day">All day</string>
     <string name="map_offline">No connection. The map needs data.</string>
+    <string name="map_retry">Try again</string>
+    <string name="map_back">Back</string>
+    <string name="map_recenter">Back to where I am</string>
+    <string name="map_legend_less">Fewer</string>
+    <string name="map_legend_more">More</string>
     <plurals name="map_note">
         <item quantity="one">%1$d report within %2$d m of here in the last 90 days.</item>
         <item quantity="other">%1$d reports within %2$d m of here in the last 90 days.</item>

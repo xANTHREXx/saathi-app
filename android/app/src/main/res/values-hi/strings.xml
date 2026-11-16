@@ -111,6 +111,7 @@
     <string name="line_plate_matched">प्लेट मेल खाई</string>
     <string name="line_plate_mismatch">प्लेट मेल नहीं खाई</string>
     <string name="line_you">आप</string>
+    <string name="line_alert_raised">यहाँ से अलर्ट भेजा गया</string>
     <string name="line_you_at">आप · %1$s</string>
     <string name="line_checking_in">चेक-इन हो रहा है</string>
     <plurals name="line_min_watched_quiet">
@@ -623,6 +624,11 @@
     <string name="map_after_9">रात 9 बजे के बाद</string>
     <string name="map_all_day">पूरे दिन</string>
     <string name="map_offline">इंटरनेट नहीं है। मैप के लिए डेटा चाहिए।</string>
+    <string name="map_retry">फिर कोशिश करें</string>
+    <string name="map_back">वापस</string>
+    <string name="map_recenter">मेरी जगह पर वापस</string>
+    <string name="map_legend_less">कम</string>
+    <string name="map_legend_more">ज़्यादा</string>
     <plurals name="map_note">
         <item quantity="one">पिछले 90 दिनों में यहाँ से %2$d मीटर के अंदर %1$d रिपोर्ट।</item>
         <item quantity="other">पिछले 90 दिनों में यहाँ से %2$d मीटर के अंदर %1$d रिपोर्ट।</item>

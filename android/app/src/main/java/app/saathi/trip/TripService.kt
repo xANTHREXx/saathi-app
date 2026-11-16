@@ -365,7 +365,7 @@ class TripService : Service() {
         TripState.update {
             it.copy(onTrip = true, mode = mode, plate = i.getStringExtra(EXTRA_PLATE), app = i.getStringExtra(EXTRA_APP),
                 driver = i.getStringExtra(EXTRA_DRIVER), events = emptyList(), plateCheck = null,
-                startedAtMs = tripStartedAt * 1000, trail = emptyList(),
+                startedAtMs = tripStartedAt * 1000, trail = emptyList(), alertFixes = emptyList(),
                 fromLabel = null, destLabel = null, route = emptyList(), noRoute = false, vehicleNote = null)
         }
         RunState.beat(this, onTrip = true) // don't wait for the next pulse to say a trip is running

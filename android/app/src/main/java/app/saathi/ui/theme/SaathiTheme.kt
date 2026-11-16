@@ -70,6 +70,8 @@ data class SaathiColors(
     val help: Color, val onHelp: Color, val helpContainer: Color, val onHelpContainer: Color,
     val alum: Color, val ok: Color, val hair: Color, val starOn: Color, val starOff: Color,
     val fg2: Color, val fg3: Color, val isDark: Boolean,
+    /** Her watched trip line: one bright hue, distinct from the indigo map and from madder. */
+    val tripLine: Color = Color(0xFFF4C048),
 )
 
 val LocalSaathi = staticCompositionLocalOf {
@@ -139,7 +141,7 @@ fun SaathiTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
     val extra = if (dark) SaathiColors(Night.help, Color.White, Night.helpC, Night.onHelpC, Night.alum, Night.ok, Night.hair,
         Night.fg, Color(0x24FFFFFF), Night.fg2, Night.fg3, true)
     else SaathiColors(Day.help, Color.White, Day.helpC, Day.onHelpC, Day.alum, Day.ok, Day.hair,
-        Day.brand, Color(0x262E3F86), Day.fg2, Day.fg3, false)
+        Day.brand, Color(0x262E3F86), Day.fg2, Day.fg3, false, tripLine = Color(0xFFC98A00))
     CompositionLocalProvider(LocalSaathi provides extra) {
         val latin = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "en"
         MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, typography = if (latin) type else typeOtherScripts, shapes = shapes) {

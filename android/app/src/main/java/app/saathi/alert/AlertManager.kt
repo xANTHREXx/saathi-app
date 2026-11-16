@@ -181,6 +181,8 @@ object AlertManager {
                     TripState.update { it.copy(lastFix = f, lastFixAtMs = f.t * 1000) }
                 }
             }
+            // Mark where it happened, for the star on the trip map.
+            TripState.now.lastFix?.let { f -> TripState.update { it.copy(alertFixes = it.alertFixes + f) } }
             val ui = TripState.now
             val to = recipients(s.contacts, TripState.city())
             val liveUrl = LiveShare.create(s.name.ifBlank { "She" }, ui.plate)
