@@ -74,8 +74,6 @@ moves cities, and her small unreported incidents become shared evidence other wo
   reporting guidance, draft, optional small report.
 - Languages follow her location: the state's language, then Hindi, then English (Kannada, Marathi,
   Hindi, English in the demo).
-- Origin: built for the Google Cloud AI Builder Cup 2026 (submitted 2026-10-18; theme Sustainability &
-  Social Impact). The cup version stays at github.com/xANTHREXx/saathi.
 - v2 (from 2026-10-20): runs free with no billing account and is published as MIT open source at
   github.com/xANTHREXx/saathi-app. Backend is Supabase (project Saathi_Mumbai, ap-south-1) with
   OpenRouteService routes; companion replies use Groq first, Gemini as fallback. The live page is on
