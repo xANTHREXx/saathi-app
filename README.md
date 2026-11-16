@@ -9,8 +9,6 @@ A trip companion for women commuting in India. It works when she does nothing:
 - It speaks for her when she can't, and talks her through an uneasy moment.
 - Afterwards it leaves a fingerprinted record and a draft complaint she can file herself.
 
-Built for the Google Cloud AI Builder Cup 2026, then reworked so anyone can run it for free.
-
 ```
 android/    Kotlin + Jetpack Compose app (minSdk 29)
 supabase/   backend: one Edge Function (Deno/TypeScript) + Postgres
