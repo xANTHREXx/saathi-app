@@ -126,6 +126,11 @@ class CompanionActivity : ComponentActivity() {
     }
 
     private fun startListening() {
+        // The first time she holds to talk, say what the microphone is for, on its own screen; typing still works.
+        if (!app.saathi.ui.setup.granted(this, app.saathi.ui.setup.Perm.MICROPHONE)) {
+            startActivity(FeatureAskActivity.intent(this, listOf(app.saathi.ui.setup.Feature.VOICE)))
+            return
+        }
         val r = recognizer ?: return
         listening.value = true
         r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)

@@ -149,6 +149,7 @@ private fun CheckIn(onOk: () -> Unit, onClose: () -> Unit, onDone: () -> Unit) {
                         color = c.fg2, modifier = Modifier.padding(top = 6.dp))
                     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Fact(Icons.Rounded.Check, stringResource(R.string.told_link), big = true)
+                        Fact(Icons.Rounded.Check, if (s.onIt.isNotEmpty()) stringResource(R.string.told_on_it, ctx.namesText(s.onIt)) else stringResource(R.string.told_reminders), big = true)
                         if (s.recording) Fact(Icons.Rounded.Mic, stringResource(R.string.checkin_recording), big = true)
                         // Nothing retries on its own, so say only what failed and hand her the retry.
                         if (s.smsFailed.isNotEmpty()) {

@@ -150,6 +150,7 @@ import app.saathi.core.Reason
 import app.saathi.data.ALERT_RECORD
 import app.saathi.data.CHECKIN_RECORD
 import app.saathi.data.CheckInEntry
+import app.saathi.data.ON_IT
 import app.saathi.data.IntroRecord
 import app.saathi.data.Settings
 import app.saathi.BuildConfig
@@ -163,8 +164,12 @@ import app.saathi.trip.UiState
 import app.saathi.trip.openBackgroundSettings
 import app.saathi.ui.setup.Perm
 import app.saathi.ui.setup.SetupFlow
+import app.saathi.ui.setup.Feature
 import app.saathi.ui.setup.firstMissingRequired
+import app.saathi.ui.setup.firstOffFeature
+import app.saathi.ui.setup.missingFor
 import app.saathi.ui.setup.readAllPerms
+import app.saathi.ui.setup.rememberLivePerms
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.pluralStringResource
@@ -215,6 +220,18 @@ private fun startTrip(ctx: Context, mode: String, plate: String? = null, app: St
     ctx.startForegroundService(TripService.intent(ctx, TripService.ACTION_START_TRIP)
         .putExtra(TripService.EXTRA_MODE, mode).putExtra(TripService.EXTRA_PLATE, plate)
         .putExtra(TripService.EXTRA_APP, app).putExtra(TripService.EXTRA_REPLAY, replay).putExtra(TripService.EXTRA_SPEED, 30))
+
+/**
+ * A trip she starts herself. The first time, watching isn't on yet, so it asks for that, and for lock-screen
+ * check-ins, at the moment it matters, then starts the trip whatever she chose. Each is asked this way once.
+ */
+private fun startTripAsking(ctx: Context, mode: String, plate: String? = null) {
+    val granted = readAllPerms(ctx)
+    val toAsk = listOf(Feature.WATCH, Feature.LOCK_SCREEN)
+        .filter { missingFor(it, granted).isNotEmpty() && !RunState.asked(ctx, it.name) }
+    if (toAsk.isEmpty()) startTrip(ctx, mode, plate)
+    else ctx.startActivity(FeatureAskActivity.intent(ctx, toAsk, startMode = mode, startPlate = plate))
+}
 
 // ---------------------------------------------------------------- home (flows 3, 4, 5)
 
@@ -388,6 +405,12 @@ private fun ToldBanner(s: UiState) {
                     append(linkSent)
                     if (s.recording) append(" · $recording")
                 }, style = MaterialTheme.typography.bodySmall, color = c.onHelpContainer.copy(alpha = 0.8f))
+                // Who answered on the live page; until someone does, reminders keep going.
+                Text(
+                    if (s.onIt.isNotEmpty()) stringResource(R.string.told_on_it, ctx.namesText(s.onIt))
+                    else stringResource(R.string.told_reminders),
+                    style = MaterialTheme.typography.bodySmall, color = c.onHelpContainer, modifier = Modifier.padding(top = 4.dp),
+                )
                 // Nothing retries on its own, so say only what failed and hand her the retry right here.
                 if (s.smsFailed.isNotEmpty()) {
                     Text(stringResource(R.string.raised_failed, ctx.namesText(s.smsFailed)),
@@ -455,6 +478,17 @@ private fun OnTrip(s: UiState) {
         // Where she's going, and changing it, aren't questions during a check-in or alert; its green dot
         // would also say "all fine" right under the alert colour.
         if (s.checkInEndsAtMs == null && !s.alertActive) DestinationRow(s)
+        // She said "Not now" to watching: the trip runs, help works, and this says plainly what isn't happening.
+        val live = rememberLivePerms()
+        if (missingFor(Feature.WATCH, live.granted).firstOrNull() == Perm.LOCATION) Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(c.alum.copy(alpha = 0.16f))
+                .clickable(role = Role.Button) { ctx.startActivity(FeatureAskActivity.intent(ctx, listOf(Feature.WATCH))) }
+                .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(stringResource(R.string.trip_not_watching), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.feat_turn_on), style = MaterialTheme.typography.labelLarge, color = c.alum)
+        }
         // Her two actions come before the thread, so they are on screen without scrolling. Never during a
         // check-in or alert, when ending the trip is the wrong thing to offer.
         if (s.checkInEndsAtMs == null && !s.alertActive) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -589,14 +623,14 @@ private fun Ready() {
         ReadyStatus(perms) { perms = readAllPerms(ctx) }
         // Three by two, so six chips stay wide enough to read and grow with the font size.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeChip(Icons.AutoMirrored.Rounded.DirectionsWalk, stringResource(R.string.mode_walk), Modifier.weight(1f)) { startTrip(ctx, "WALK") }
-            ModeChip(Icons.Rounded.DirectionsBus, stringResource(R.string.mode_bus), Modifier.weight(1f)) { startTrip(ctx, "BUS") }
-            ModeChip(Icons.Rounded.Train, stringResource(R.string.mode_train), Modifier.weight(1f)) { startTrip(ctx, "TRAIN") }
+            ModeChip(Icons.AutoMirrored.Rounded.DirectionsWalk, stringResource(R.string.mode_walk), Modifier.weight(1f)) { startTripAsking(ctx, "WALK") }
+            ModeChip(Icons.Rounded.DirectionsBus, stringResource(R.string.mode_bus), Modifier.weight(1f)) { startTripAsking(ctx, "BUS") }
+            ModeChip(Icons.Rounded.Train, stringResource(R.string.mode_train), Modifier.weight(1f)) { startTripAsking(ctx, "TRAIN") }
         }
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModeChip(Icons.Rounded.ElectricRickshaw, stringResource(R.string.mode_auto), Modifier.weight(1f), selected = autoOpen) { autoOpen = !autoOpen }
-            ModeChip(Icons.Rounded.LocalTaxi, stringResource(R.string.mode_cab), Modifier.weight(1f)) { startTrip(ctx, "CAB") }
-            ModeChip(Icons.Rounded.TwoWheeler, stringResource(R.string.mode_bike), Modifier.weight(1f)) { startTrip(ctx, "BIKE") }
+            ModeChip(Icons.Rounded.LocalTaxi, stringResource(R.string.mode_cab), Modifier.weight(1f)) { startTripAsking(ctx, "CAB") }
+            ModeChip(Icons.Rounded.TwoWheeler, stringResource(R.string.mode_bike), Modifier.weight(1f)) { startTripAsking(ctx, "BIKE") }
         }
         if (autoOpen) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The quickest, safest way to get a hailed auto's plate is a photo while she gets in.
@@ -606,28 +640,24 @@ private fun Ready() {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(plate, { plate = it.uppercase() }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.ready_plate_label)) })
-                Button(onClick = { startTrip(ctx, "AUTO", plate.ifBlank { null }); autoOpen = false }, Modifier.height(56.dp)) { Text(stringResource(R.string.ready_start)) }
+                Button(onClick = { startTripAsking(ctx, "AUTO", plate.ifBlank { null }); autoOpen = false }, Modifier.height(56.dp)) { Text(stringResource(R.string.ready_start)) }
             }
         }
     }
 }
 
-/** Is she actually armed? Reads the real permission state, and a missing one is one tap from its fix. */
+/**
+ * What's on, said calmly: the first feature still off ("Saathi isn't watching trips yet · Turn on") opens its own
+ * ask screen, the same one she'd see at the moment it's needed. Nothing here is a warning.
+ */
 @Composable
-private fun ReadyStatus(perms: Map<Perm, Boolean>, onRefresh: () -> Unit) {
+private fun ReadyStatus(perms: Map<Perm, Boolean>, @Suppress("UNUSED_PARAMETER") onRefresh: () -> Unit) {
     val ctx = LocalContext.current
     val c = Saathi.colors
-    val missing = firstMissingRequired(perms)
-    val fix: Perm? = missing ?: if (perms[Perm.RIDES] != true) Perm.RIDES else null
-    // One full sentence per permission, so a translation never has to slot a title into a template.
-    val text = stringResource(if (fix != null) permOffText(fix) else R.string.status_ready)
-    val open = {
-        if (fix == Perm.KEEP_RUNNING) openBackgroundSettings(ctx)
-        else ctx.startActivity(
-            if (fix == Perm.RIDES) Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")),
-        )
-    }
+    val off = firstOffFeature(perms)
+    val fix: Feature? = off
+    val text = stringResource(off?.off ?: R.string.status_ready)
+    val open: () -> Unit = { off?.let { ctx.startActivity(FeatureAskActivity.intent(ctx, listOf(it))) } }
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .then(if (fix != null) Modifier.background(c.alum.copy(alpha = 0.16f)) else Modifier),
@@ -641,13 +671,8 @@ private fun ReadyStatus(perms: Map<Perm, Boolean>, onRefresh: () -> Unit) {
             Box(Modifier.size(8.dp).background(if (fix != null) c.alum else c.ok, CircleShape))
             Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                 color = if (fix != null) MaterialTheme.colorScheme.onBackground else c.fg2)
-            if (fix != null) Text(stringResource(R.string.status_fix), style = MaterialTheme.typography.labelLarge, color = c.alum)
+            if (fix != null) Text(stringResource(R.string.feat_turn_on), style = MaterialTheme.typography.labelLarge, color = c.alum)
         }
-        // Android can't tell us she changed her phone maker's switch, so she says so here too.
-        if (fix == Perm.KEEP_RUNNING) TextButton(
-            onClick = { RunState.setBackgroundDone(ctx, true); onRefresh() },
-            Modifier.padding(start = 6.dp).heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.status_keep_done)) }
     }
 }
 
@@ -1022,8 +1047,10 @@ private fun modeIcon(mode: Mode?): ImageVector = when (mode) {
 private fun alertOutcome(r: TripRecord, live: Boolean): Pair<String, Color> {
     val c = Saathi.colors
     val ctx = LocalContext.current
-    val told = r.alertEntries.flatMap { it.told }.distinct()
+    val told = r.alertEntries.filter { it.reason != ON_IT }.flatMap { it.told }.distinct()
+    val onIt = r.alertEntries.filter { it.reason == ON_IT }.flatMap { it.told }.distinct()
     val first = if (told.isEmpty()) stringResource(R.string.activity_none) else stringResource(R.string.activity_told, ctx.namesText(told))
+    val answered = onIt.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.told_on_it, ctx.namesText(it)) }
     val then = when {
         r.endedAt != null -> stringResource(R.string.activity_okay_short, ctx.clockTime(r.endedAt * 1000))
         live -> stringResource(R.string.activity_live_short)
@@ -1031,7 +1058,7 @@ private fun alertOutcome(r: TripRecord, live: Boolean): Pair<String, Color> {
     }
     // A missed check-in says what made Saathi ring, so the alert isn't a mystery later.
     val why = r.alertEntries.firstNotNullOfOrNull { it.cause }?.let { stringResource(R.string.activity_why, ctx.eventText(it)) }
-    return listOfNotNull(why, first, then).joinToString(" · ") to when { told.isEmpty() -> c.help; live -> c.alum; else -> c.fg2 }
+    return listOfNotNull(why, first, answered, then).joinToString(" · ") to when { told.isEmpty() -> c.help; live -> c.alum; else -> c.fg2 }
 }
 
 /** What made Saathi ring, and how it ended: "Why: stopped 5 min · okay at 9:43 pm". */
@@ -1145,14 +1172,17 @@ private fun RecordPage(r: TripRecord, live: Boolean, onBack: () -> Unit, onGuide
             alerts.forEach { a ->
                 val at = ctx.clockTime(a.at * 1000)
                 // How help was asked for, so an alert in the record is never a mystery.
-                if (!a.retry && a.reason != null) Text(
+                // A missed check-in is already told by its own line above; say it once.
+                if (!a.retry && !a.followUp && a.reason != null && a.reason != ON_IT && !(a.cause != null && r.checkIns.isNotEmpty())) Text(
                     a.cause?.let { stringResource(R.string.activity_reason_checkin_cause, ctx.eventText(it)) }
                         ?: stringResource(alertReasonRes(a.reason)),
                     style = MaterialTheme.typography.bodyLarge, color = c.fg2,
                 )
                 Text(
                     when {
+                        a.reason == ON_IT -> stringResource(R.string.trips_on_it, ctx.namesText(a.told), at)
                         a.told.isEmpty() -> stringResource(R.string.trips_alert_none, at)
+                        a.followUp -> stringResource(R.string.trips_alert_followup, at, ctx.namesText(a.told))
                         a.retry -> stringResource(R.string.trips_alert_retry, at, ctx.namesText(a.told))
                         else -> stringResource(R.string.trips_alert_sent, at, ctx.namesText(a.told))
                     },

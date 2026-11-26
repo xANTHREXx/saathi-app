@@ -55,6 +55,13 @@ data class UiState(
     val checkMinutes: Int = 0,
     /** One-time tip message to show on Home, cleared after display. */
     val tip: String? = null,
+    /**
+     * She said [destLabel] is right, or picked it herself. A destination Saathi only guessed isn't watched for detours
+     * or lateness until she does: a wrong guess (office to dinner, read as office to home) shouldn't ring.
+     */
+    val destConfirmed: Boolean = false,
+    /** Contacts who tapped "I'm on it" on the live page during this alert. */
+    val onIt: List<String> = emptyList(),
 )
 
 /** One shared state for the service, the screens, the widget. */

@@ -83,6 +83,8 @@ class TripService : Service() {
         const val ACTION_WIDGET_SOS = "app.saathi.WIDGET_SOS"
         const val ACTION_OK = "app.saathi.OK"
         const val ACTION_SET_DEST = "app.saathi.SET_DEST"
+        /** "Yes" on "Going home?": the guessed destination is right, so detours count now. */
+        const val ACTION_CONFIRM_DEST = "app.saathi.CONFIRM_DEST"
         const val ACTION_SET_PLATE = "app.saathi.SET_PLATE"
         const val ACTION_CHECK_START = "app.saathi.CHECK_START"
         const val ACTION_CHECK_ADD = "app.saathi.CHECK_ADD"
@@ -323,6 +325,7 @@ class TripService : Service() {
             ACTION_WIDGET_SOS -> undoableHelp(Reason.WIDGET_SOS)
             ACTION_OK -> okayFromNotification()
             ACTION_SET_DEST -> setDestination(intent.getStringExtra(EXTRA_DEST))
+            ACTION_CONFIRM_DEST -> confirmDestination()
             ACTION_SET_PLATE -> setPlate(intent.getStringExtra(EXTRA_PLATE))
             ACTION_CHECK_START -> startCheck(intent.getIntExtra(EXTRA_MINUTES, 0))
             ACTION_CHECK_ADD -> addToCheck()
@@ -366,7 +369,7 @@ class TripService : Service() {
             it.copy(onTrip = true, mode = mode, plate = i.getStringExtra(EXTRA_PLATE), app = i.getStringExtra(EXTRA_APP),
                 driver = i.getStringExtra(EXTRA_DRIVER), events = emptyList(), plateCheck = null,
                 startedAtMs = tripStartedAt * 1000, trail = emptyList(), alertFixes = emptyList(),
-                fromLabel = null, destLabel = null, route = emptyList(), noRoute = false, vehicleNote = null)
+                fromLabel = null, destLabel = null, route = emptyList(), noRoute = false, vehicleNote = null, destConfirmed = false)
         }
         RunState.beat(this, onTrip = true) // don't wait for the next pulse to say a trip is running
         stopGestures(); startGestures() // a new trip re-reads her gesture settings
@@ -383,6 +386,9 @@ class TripService : Service() {
         }
         demoRoute = replay != null && loadDemoRoute(replay)
         reached = if (replay == null) ReachedPlace(Store.settings(this).places) else null
+        // A ride app started this with no screen to ask on, and she hasn't allowed location: say so, one tap from fixing.
+        if (replay == null && i.getStringExtra(EXTRA_APP) != null &&
+            !app.saathi.ui.setup.granted(this, app.saathi.ui.setup.Perm.LOCATION)) Notifier.showCantWatch(this)
         val source = if (replay != null) ReplaySource(this, replay, i.getIntExtra(EXTRA_SPEED, 30)) else FusedSource(this)
         tripJob = scope.launch {
             source.fixes().collect { fix -> onFix(fix) }
@@ -475,30 +481,55 @@ class TripService : Service() {
         val from = Destination.origin(at, places)
         val past = Store.records(this).map { it.from to Destination.wentTo(it.lat, it.lng, places) }
         TripState.update { it.copy(fromLabel = from?.label) }
-        Destination.guess(at, places, past)?.let { plan(at, from, it) }
+        Destination.guess(at, places, past)?.let {
+            plan(at, from, it, confirmed = false)
+            Notifier.askDestination(this, it.label)
+        }
     }
 
-    /** She picked a destination from the trip notification, or "Not sure" (null). */
+    /** She picked a destination from the trip screen, or "Not sure" (null). Her own pick needs no confirming. */
     private fun setDestination(label: String?) {
         if (!TripState.now.onTrip) return
+        Notifier.cancel(this, Notifier.DEST_ID)
         val to = Store.settings(this).places.firstOrNull { it.label == label }
         if (to == null) {
             planJob?.cancel()
             arrival = null
+            guessedRoute = null
             watcher?.plan(emptyList(), null, System.currentTimeMillis() / 1000)
-            TripState.update { it.copy(destLabel = null, route = emptyList()) }
+            TripState.update { it.copy(destLabel = null, route = emptyList(), destConfirmed = false) }
             return
         }
         val at = TripState.now.lastFix ?: return
-        plan(at, null, to) // from where she is now, so the place-to-place cache doesn't apply
+        plan(at, null, to, confirmed = true) // from where she is now, so the place-to-place cache doesn't apply
     }
 
-    /** Route from the backend, with today's traffic; the cached copy beats nothing when offline. */
-    private fun plan(at: Fix, from: SavedPlace?, to: SavedPlace) {
+    /** "Yes" to "Going home?": detours and lateness count from now, on the route already fetched if there is one. */
+    private fun confirmDestination() {
+        Notifier.cancel(this, Notifier.DEST_ID)
+        val ui = TripState.now
+        if (!ui.onTrip || ui.destLabel == null || ui.destConfirmed) return
+        TripState.update { it.copy(destConfirmed = true) }
+        Store.settings(this).places.firstOrNull { it.label == ui.destLabel }?.let { arrival = Arrival(it.fix) }
+        guessedRoute?.let { (points, durationS, start) -> watcher?.plan(points, durationS, start) }
+        guessedRoute = null
+    }
+
+    /** The route to a guessed destination, held back from the watcher until she confirms it. */
+    @Volatile private var guessedRoute: Triple<List<Fix>, Long?, Long>? = null
+
+    /**
+     * Route from the backend, with today's traffic; the cached copy beats nothing when offline. A guessed destination
+     * ([confirmed] false) gets its route drawn but not watched, and ends the trip only once she has stayed there
+     * (see [ReachedPlace]), so a cab passing her home on the way to dinner doesn't end it.
+     */
+    private fun plan(at: Fix, from: SavedPlace?, to: SavedPlace, confirmed: Boolean) {
         val mode = TripState.now.mode ?: Mode.WALK
         val key = from?.let { Destination.cacheKey(it.label, to.label, mode) }
-        arrival = Arrival(to.fix) // known before any route comes back, so arriving works offline too
-        TripState.update { it.copy(destLabel = to.label, route = emptyList(), noRoute = false) }
+        arrival = if (confirmed) Arrival(to.fix) else null // known before any route comes back, so arriving works offline too
+        guessedRoute = null
+        if (!confirmed) watcher?.plan(emptyList(), null, System.currentTimeMillis() / 1000) // drop a route set before
+        TripState.update { it.copy(destLabel = to.label, route = emptyList(), noRoute = false, destConfirmed = confirmed) }
         planJob?.cancel()
         planJob = scope.launch(Dispatchers.IO) {
             val fresh = Api.route(from?.fix ?: at, to.fix, mode.name)
@@ -511,7 +542,9 @@ class TripService : Service() {
             }
             Log.i("Saathi", "route to ${to.label}: ${r.points.size} points, ${r.durationS} s")
             val start = if (from != null) tripStartedAt else System.currentTimeMillis() / 1000
-            watcher?.plan(r.points, r.durationS, start)
+            // She may have said yes while the route was on its way.
+            if (TripState.now.destConfirmed) watcher?.plan(r.points, r.durationS, start)
+            else guessedRoute = Triple(r.points, r.durationS, start)
             TripState.update { it.copy(route = r.points) }
         }
     }
@@ -526,7 +559,7 @@ class TripService : Service() {
         val pts = d.points.map { Fix(it.lat, it.lng, 0) }
         watcher?.plan(pts, d.duration_s, tripStartedAt)
         arrival = pts.lastOrNull()?.let { Arrival(it) }
-        TripState.update { it.copy(destLabel = d.to, route = pts) }
+        TripState.update { it.copy(destLabel = d.to, route = pts, destConfirmed = true) }
         true
     }.getOrDefault(false)
 
@@ -557,6 +590,8 @@ class TripService : Service() {
         tripJob?.cancel(); tripJob = null
         planJob?.cancel(); planJob = null
         getSystemService(NotificationManager::class.java).cancel(RIDE_CANCELLED_ID)
+        Notifier.cancel(this, Notifier.DEST_ID)
+        guessedRoute = null
         val ui = TripState.now
         if (ui.onTrip && keepRecord) {
             saveRecord(ui)
@@ -567,7 +602,7 @@ class TripService : Service() {
         reached = null
         stopGestures()
         TripState.update { it.copy(onTrip = false, mode = null, plate = null, app = null, driver = null,
-            fromLabel = null, destLabel = null, route = emptyList(), noRoute = false, vehicleNote = null) }
+            fromLabel = null, destLabel = null, route = emptyList(), noRoute = false, vehicleNote = null, destConfirmed = false) }
         RunState.cleanStop(this) // ended on purpose: the quiet after this is not a kill
     }
 

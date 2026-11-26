@@ -44,6 +44,14 @@
  .call a{flex:none;min-height:48px;display:inline-flex;align-items:center;padding:0 20px;border-radius:999px;background:var(--brand-c);color:var(--on-brand-c);font-weight:600;font-size:15px;text-decoration:none}
  .call a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
+ .acks{color:var(--ok);font-size:15px;font-weight:600}
+ .acks:empty{display:none}
+ #onit{display:flex;gap:8px;flex-wrap:wrap}
+ #onit input{flex:1 1 140px;min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--hair);background:var(--s1);color:var(--ink);font:inherit}
+ #onit button{min-height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--brand-c);color:var(--on-brand-c);font:600 15px system-ui,sans-serif}
+ #onit input:focus-visible,#onit button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+ .note{color:var(--ink2);font-size:14px}
+
  .me{width:44px;height:44px;position:relative}
  .me::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--brand);opacity:.22;animation:halo 2.4s ease-out infinite}
  .me svg{position:absolute;inset:8px;width:28px;height:28px;filter:drop-shadow(0 0 0 #fff)}
@@ -56,6 +64,10 @@
  <div id="status" class="status"><span class="dot"></span><span id="when">Waiting for her location…</span></div>
  <div id="ev" class="events"></div>
  <div class="call"><span>Call her. If you can't reach her and think she's in danger, call 112.</span><a href="tel:112">Call 112</a></div>
+ <div id="acks" class="acks"></div>
+ <form id="onit"><input id="name" maxlength="30" autocomplete="given-name" placeholder="Your name" aria-label="Your name">
+ <button type="submit">I'm on it</button></form>
+ <div id="onit-note" class="note">Tap this once you're dealing with it. Her phone stops sending reminder texts, and her other contacts see it.</div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
@@ -97,6 +109,7 @@ async function tick() {
   plate.hidden = !s.plate; plate.textContent = s.plate || ''; plate.setAttribute('aria-label', 'vehicle ' + (s.plate || ''));
   const ev = document.getElementById('ev');
   ev.replaceChildren(...s.events.map(e => Object.assign(document.createElement('span'), {textContent: e})));
+  showAcks(s.acks);
   if (s.last) {
     const p = [s.last.lat, s.last.lng];
     if (marker) marker.setLatLng(p); else { marker = L.marker(p, {icon, keyboard: false}).addTo(map); map.setView(p, 16); }
@@ -104,5 +117,28 @@ async function tick() {
   }
   setTimeout(tick, 10000);
 }
+// "I'm on it": who is dealing with it, seen by her phone and by her other contacts.
+function showAcks(acks) {
+  const list = (acks || []).map(a => a.name);
+  document.getElementById('acks').textContent = list.length ? list.join(', ') + (list.length > 1 ? ' are' : ' is') + ' on it' : '';
+}
+const nameBox = document.getElementById('name');
+try { nameBox.value = localStorage.getItem('saathi-name') || ''; } catch (e) {}
+document.getElementById('onit').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const note = document.getElementById('onit-note');
+  try { localStorage.setItem('saathi-name', nameBox.value.trim()); } catch (e) {}
+  try {
+    const r = await fetch(window.SAATHI_API + '/live/' + token + '/ack', {
+      method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({name: nameBox.value.trim()}),
+    });
+    if (r.status === 410) { note.textContent = 'This link has expired.'; return; }
+    if (!r.ok) throw new Error(r.status);
+    showAcks((await r.json()).acks);
+    note.textContent = "She'll see you're on it. Keep calling her.";
+  } catch (e) {
+    note.textContent = "Couldn't send that. Check your connection and tap again.";
+  }
+});
 if (token.length === 32) tick(); else say('This link is incomplete. Ask her to send it again.');
 </script></body></html>
