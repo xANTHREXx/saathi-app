@@ -773,3 +773,32 @@ Added for Home practice card, Settings "How Saathi works", real situations, and 
 | `tip_first_trip` | Saathi is watching. If the ride stops for long or leaves the route, it asks you first. | साथी नज़र रख रहा है। अगर सवारी ज़्यादा देर रुकती है या रास्ते से भटकती है, तो पहले आपसे पूछेगा। | Shown once on first real trip start. |
 | `tip_first_checkin` | If you hadn't answered, %1$s would have been texted. | अगर आपने जवाब नहीं दिया होता, तो %1$s को मैसेज भेजा जाता। | Shown once on first real check-in answer. |
 
+
+
+## 0.5: update notification, mandatory update screen, What's New (drafts)
+
+| String name | English | Hindi | Notes |
+|---|---|---|---|
+| `notif_channel_update` | Updates | अपडेट | |
+| `notif_update_title` | Saathi %1$s is ready | Saathi %1$s तैयार है | |
+| `notif_update_text` | Tap to see what's new and update. | नया क्या है देखने और अपडेट करने के लिए टैप करें। | |
+| `notif_update_required_title` | Update Saathi to %1$s | Saathi को %1$s पर अपडेट करें | |
+| `notif_update_required_text` | You need this update to keep using Saathi. Hold for help still works. | Saathi इस्तेमाल करते रहने के लिए यह अपडेट ज़रूरी है। मदद के लिए दबाए रखना अब भी काम करता है। | |
+| `update_required_title` | Update Saathi to keep going | आगे बढ़ने के लिए Saathi अपडेट करें | |
+| `update_required_body` | This version fixes something important, so the rest of the app waits until it's installed. Your trips, contacts and settings stay as they are. | यह वर्ज़न एक ज़रूरी चीज़ ठीक करता है, इसलिए इसके इंस्टॉल होने तक बाकी ऐप रुका रहेगा। आपकी ट्रिप, कॉन्टैक्ट और सेटिंग्स वैसी ही रहेंगी। | |
+| `update_required_button` | Update now | अभी अपडेट करें | |
+| `update_downloading_short` | Downloading… | डाउनलोड हो रहा है… | |
+| `update_in_browser` | Download in the browser instead | इसके बजाय ब्राउज़र में डाउनलोड करें | |
+| `update_required_help` | Help still works while you update. | अपडेट करते समय भी मदद काम करती है। | |
+| `whatsnew_title` | What's new in Saathi | Saathi में नया क्या है | |
+| `whatsnew_sub` | Learned from testers' rides, so alarms make sense and your people notice. | टेस्टर्स की सवारियों से सीखा, ताकि अलार्म समझ में आएँ और आपके लोग ध्यान दें। | |
+| `whatsnew_reminders_title` | Texts keep going until someone answers | जवाब मिलने तक मैसेज जाते रहते हैं | |
+| `whatsnew_reminders_body` | If no one taps "I'm on it", Saathi texts your people again every 5 minutes, up to 3 times. | अगर कोई "मैं संभाल रहा हूँ" नहीं दबाता, तो Saathi हर 5 मिनट में आपके लोगों को फिर से मैसेज करता है, ज़्यादा से ज़्यादा 3 बार। | |
+| `whatsnew_guess_title` | Fewer false alarms | कम झूठे अलार्म | |
+| `whatsnew_guess_body` | Saathi waits for your ride to move, and asks "Going home?" before it watches a guessed destination. | Saathi सवारी के चलने का इंतज़ार करता है, और अंदाज़े वाली जगह पर नज़र रखने से पहले पूछता है "घर जा रही हैं?" | |
+| `whatsnew_why_title` | See why Saathi rang | देखें कि Saathi ने घंटी क्यों बजाई | |
+| `whatsnew_why_body` | Activity shows what made Saathi check on you, and how each check-in ended. | गतिविधि में दिखता है कि Saathi ने आपसे हाल क्यों पूछा, और हर चेक-इन कैसे खत्म हुआ। | |
+| `whatsnew_perms_title` | Asked only when needed | ज़रूरत पड़ने पर ही पूछा जाता है | |
+| `whatsnew_perms_body` | Each permission is asked the first time a feature needs it, not all at setup. | हर अनुमति तभी माँगी जाती है जब किसी फ़ीचर को पहली बार उसकी ज़रूरत हो, सेटअप में एक साथ नहीं। | |
+| `whatsnew_usage_title` | Usage stats are now on | इस्तेमाल के आँकड़े अब चालू हैं | |
+| `whatsnew_done` | Got it | ठीक है | |

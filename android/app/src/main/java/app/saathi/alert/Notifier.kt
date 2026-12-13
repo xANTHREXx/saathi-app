@@ -30,6 +30,8 @@ object Notifier {
     const val DEST_ID = 5
     const val ON_IT_ID = 6
     const val CANT_WATCH_ID = 7
+    const val UPDATE_ID = 8
+    private const val UPDATE = "update"
     private const val DEST = "dest"
     private const val GUARD = "guard"
     private const val CHECKIN = "checkin"
@@ -50,6 +52,8 @@ object Notifier {
         nm.createNotificationChannel(NotificationChannel(DEST, ctx.getString(R.string.notif_channel_dest), NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
+        // A new version: worth a sound the first time, never at the top of the screen like a check-in.
+        nm.createNotificationChannel(NotificationChannel(UPDATE, ctx.getString(R.string.notif_channel_update), NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel("demo_ride", "Demo ride-app notifications", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
@@ -199,6 +203,25 @@ object Notifier {
             .setContentIntent(pi).setAutoCancel(true)
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(CANT_WATCH_ID, n)
+    }
+
+    /**
+     * A newer Saathi is ready. Opens Home, which shows the update (the full screen for a mandatory one).
+     * Re-posting the same release while it's still showing makes no sound.
+     */
+    fun showUpdate(ctx: Context, versionName: String, mandatory: Boolean) {
+        val n = Notification.Builder(ctx, UPDATE)
+            .setSmallIcon(R.drawable.ic_tile_help)
+            .setContentTitle(ctx.getString(if (mandatory) R.string.notif_update_required_title else R.string.notif_update_title, versionName))
+            .setContentText(ctx.getString(if (mandatory) R.string.notif_update_required_text else R.string.notif_update_text))
+            .setStyle(Notification.BigTextStyle().bigText(
+                ctx.getString(if (mandatory) R.string.notif_update_required_text else R.string.notif_update_text)))
+            .setContentIntent(activity(ctx, MainActivity::class.java, 44))
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(!mandatory)
+            .setOngoing(mandatory)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(UPDATE_ID, n)
     }
 
     /** Opens the dialer with 112 filled in; she presses call. Apps can't place emergency calls themselves. */

@@ -186,6 +186,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+import app.saathi.data.AppUpdateManager
+import app.saathi.data.whatsNewDue
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -202,12 +205,30 @@ class MainActivity : ComponentActivity() {
                 } else {
                     // Once when Home appears, and again if the power-button count changes (the service re-reads it on each start).
                     LaunchedEffect(settings.powerPresses) { guard(this@MainActivity) }
-                    Home(
-                        settings, onChange = { s -> Store.save(this, s); settings = s },
-                        justSetUp = justSetUp, onSetUpShown = { justSetUp = false },
-                    )
+                    val ui by TripState.ui.collectAsState()
+                    val helpFirst = updatePromptBlocked(ui)
+                    // A mandatory update known from any check (Home's, Settings', or the background one).
+                    var required by remember { mutableStateOf(AppUpdateManager.requiredRelease(this)) }
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { required = AppUpdateManager.requiredRelease(this@MainActivity) }
+                    val mustUpdate = required
+                    if (mustUpdate != null && !helpFirst) {
+                        // No Later, but Hold for help stays in reach; a trip, alert or check-in brings Home back.
+                        UpdateRequired(mustUpdate) { HelpRow(settings) }
+                    } else {
+                        Home(
+                            settings, onChange = { s -> Store.save(this, s); settings = s },
+                            justSetUp = justSetUp, onSetUpShown = { justSetUp = false },
+                        )
+                        if (mustUpdate == null && !helpFirst && whatsNewDue(settings, BuildConfig.VERSION_CODE)) WhatsNewSheet(
+                            settings, onChange = { s -> Store.save(this, s); settings = s },
+                            onDone = {
+                                val s = Store.settings(this).copy(whatsNewSeen = BuildConfig.VERSION_CODE)
+                                Store.save(this, s); settings = s
+                            },
+                        )
+                    }
                     // Home only: never over setup, a trip, an alert or a check-in.
-                    UpdatePrompt()
+                    UpdatePrompt(onRequired = { required = it })
                 }
             }
         }
@@ -827,6 +848,7 @@ private fun AfterTrip(settings: Settings, onChange: (Settings) -> Unit) {
     // Asked once, in context, right after she has answered for her first trip.
     if (!s.onTrip && !settings.consentAsked && latest != null && latest.feltOff != null) {
         ConsentCard(
+            statsOn = settings.usageStats,
             onYes = { stats ->
                 if (stats) {
                     app.saathi.data.TelemetryManager.releaseHeld(ctx)
@@ -865,9 +887,10 @@ private fun AfterTrip(settings: Settings, onChange: (Settings) -> Unit) {
 }
 
 @Composable
-private fun ConsentCard(onYes: (usageStats: Boolean) -> Unit, onNo: (usageStats: Boolean) -> Unit) {
+private fun ConsentCard(statsOn: Boolean, onYes: (usageStats: Boolean) -> Unit, onNo: (usageStats: Boolean) -> Unit) {
     val c = Saathi.colors
-    var stats by remember { mutableStateOf(false) }
+    // Starts from the setting: on by default since 0.5, so leaving it ticked changes nothing.
+    var stats by remember { mutableStateOf(statsOn) }
     Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, c.hair, MaterialTheme.shapes.large).padding(18.dp),

@@ -122,6 +122,7 @@ object Api {
         }
     }
 
+    @kotlinx.serialization.Serializable
     data class Release(
         val versionCode: Int,
         val versionName: String,

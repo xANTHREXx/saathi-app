@@ -42,6 +42,34 @@ object AppUpdateManager {
         return release.versionCode > currentVersionCode
     }
 
+    /**
+     * A newer release the server marked mandatory: Home gives way to the update screen until it's installed.
+     * Help is never behind it (see [app.saathi.ui.UpdateRequired]).
+     */
+    fun isRequired(currentVersionCode: Int, release: Api.Release?): Boolean =
+        release != null && release.isMandatory && isUpdateAvailable(currentVersionCode, release)
+
+    private const val KNOWN = "known_release"
+    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("saathi_updater", Context.MODE_PRIVATE)
+
+    /**
+     * The last trusted, newer release a check found, kept so a mandatory one still holds offline and between the
+     * 6-hourly checks. Null (and forgotten) once this build is as new as it.
+     */
+    fun knownRelease(ctx: Context): Api.Release? {
+        val raw = prefs(ctx).getString(KNOWN, null) ?: return null
+        val r = runCatching { json.decodeFromString(Api.Release.serializer(), raw) }.getOrNull()
+        if (r == null || !isUpdateAvailable(BuildConfig.VERSION_CODE, r) || rejectionReason(r, BuildConfig.UPDATE_URL_PREFIX) != null) {
+            prefs(ctx).edit().remove(KNOWN).apply()
+            return null
+        }
+        return r
+    }
+
+    /** [knownRelease], if the server marked it mandatory. */
+    fun requiredRelease(ctx: Context): Api.Release? = knownRelease(ctx)?.takeIf { isRequired(BuildConfig.VERSION_CODE, it) }
+
     // ---- pure helpers (unit-tested) ----
 
     /** 64 lowercase hex characters, the shape of a SHA-256 digest. */
@@ -89,13 +117,16 @@ object AppUpdateManager {
         prefs.edit().putLong("last_check_ms", now).apply()
 
         if (release == null || !isUpdateAvailable(BuildConfig.VERSION_CODE, release)) {
+            prefs.edit().remove(KNOWN).apply()
             return@withContext Result.success(null)
         }
         val reason = rejectionReason(release, BuildConfig.UPDATE_URL_PREFIX)
         if (reason != null) {
             Log.w(TAG, "Ignoring release ${release.versionName}: $reason")
+            prefs.edit().remove(KNOWN).apply()
             return@withContext Result.success(null)
         }
+        prefs.edit().putString(KNOWN, json.encodeToString(Api.Release.serializer(), release)).apply()
         TelemetryManager.track(ctx, "update_prompted", mapOf(
             "from_version" to BuildConfig.VERSION_CODE,
             "to_version" to release.versionCode

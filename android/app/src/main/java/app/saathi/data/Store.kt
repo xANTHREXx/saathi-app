@@ -23,8 +23,15 @@ data class Settings(
     val onboarded: Boolean = false,
     /** Send scrubbed crash reports. On unless she turns it off. */
     val crashReports: Boolean = true,
-    /** Send anonymous usage events. Off until she agrees. */
-    val usageStats: Boolean = false,
+    /**
+     * Send anonymous usage events. On from 0.5 unless she turns it off; anyone who said no on the
+     * after-first-trip card before 0.5 keeps that no (see [upgrade]).
+     */
+    val usageStats: Boolean = true,
+    /** [upgrade] has applied the 0.5 usage-stats default to this install. */
+    val usageDefaultSet: Boolean = false,
+    /** The newest versionCode whose What's New sheet she has seen. Set to the installed one during setup. */
+    val whatsNewSeen: Int = 0,
     /** A test phone's data is kept out of real numbers. Null until set: debug builds count as test phones, release builds don't. */
     val testDevice: Boolean? = null,
     /** Home's "Two more things" card: she opened a message to her contacts about Saathi. We can't know it was sent. */
@@ -44,6 +51,21 @@ data class Settings(
     /** On a trip, three quick presses of the earphone button ask for help (5 s to undo). Off until she turns it on. */
     val headsetHelp: Boolean = false,
 )
+
+/**
+ * One-time changes when the app starts on a new version.
+ * - Usage stats become on by default, except for anyone who was asked before and left them off.
+ * - A phone still in setup counts as having seen What's New, so a fresh install never gets the sheet.
+ */
+fun upgrade(s: Settings, versionCode: Int): Settings {
+    var out = s
+    if (!out.usageDefaultSet) out = out.copy(usageStats = out.usageStats || !out.consentAsked, usageDefaultSet = true)
+    if (!out.onboarded && out.whatsNewSeen < versionCode) out = out.copy(whatsNewSeen = versionCode)
+    return out
+}
+
+/** What's New is due: she finished setup on an older version and hasn't seen this one's sheet. */
+fun whatsNewDue(s: Settings, versionCode: Int): Boolean = s.onboarded && s.whatsNewSeen < versionCode
 
 @Serializable
 data class Evidence(val name: String, val sha256: String, val receivedAt: Long)

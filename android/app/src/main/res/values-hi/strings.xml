@@ -745,4 +745,28 @@
     <string name="tile_tap_text_name">%1$s को मैसेज करने के लिए टैप करें</string>
     <string name="tile_tap_text_contacts">अपने कॉन्टैक्ट को मैसेज करने के लिए टैप करें</string>
     <string name="okay_unlock_first">पहले फ़ोन अनलॉक करना होगा।</string>
+    <!-- 0.5: update notification, mandatory update screen, What's New -->
+    <string name="notif_channel_update">अपडेट</string>
+    <string name="notif_update_title">Saathi %1$s तैयार है</string>
+    <string name="notif_update_text">नया क्या है देखने और अपडेट करने के लिए टैप करें।</string>
+    <string name="notif_update_required_title">Saathi को %1$s पर अपडेट करें</string>
+    <string name="notif_update_required_text">Saathi इस्तेमाल करते रहने के लिए यह अपडेट ज़रूरी है। मदद के लिए दबाए रखना अब भी काम करता है।</string>
+    <string name="update_required_title">आगे बढ़ने के लिए Saathi अपडेट करें</string>
+    <string name="update_required_body">यह वर्ज़न एक ज़रूरी चीज़ ठीक करता है, इसलिए इसके इंस्टॉल होने तक बाकी ऐप रुका रहेगा। आपकी ट्रिप, कॉन्टैक्ट और सेटिंग्स वैसी ही रहेंगी।</string>
+    <string name="update_required_button">अभी अपडेट करें</string>
+    <string name="update_downloading_short">डाउनलोड हो रहा है…</string>
+    <string name="update_in_browser">इसके बजाय ब्राउज़र में डाउनलोड करें</string>
+    <string name="update_required_help">अपडेट करते समय भी मदद काम करती है।</string>
+    <string name="whatsnew_title">Saathi में नया क्या है</string>
+    <string name="whatsnew_sub">टेस्टर्स की सवारियों से सीखा, ताकि अलार्म समझ में आएँ और आपके लोग ध्यान दें।</string>
+    <string name="whatsnew_reminders_title">जवाब मिलने तक मैसेज जाते रहते हैं</string>
+    <string name="whatsnew_reminders_body">अगर कोई \"मैं संभाल रहा हूँ\" नहीं दबाता, तो Saathi हर 5 मिनट में आपके लोगों को फिर से मैसेज करता है, ज़्यादा से ज़्यादा 3 बार।</string>
+    <string name="whatsnew_guess_title">कम झूठे अलार्म</string>
+    <string name="whatsnew_guess_body">Saathi सवारी के चलने का इंतज़ार करता है, और अंदाज़े वाली जगह पर नज़र रखने से पहले पूछता है \"घर जा रही हैं?\"</string>
+    <string name="whatsnew_why_title">देखें कि Saathi ने घंटी क्यों बजाई</string>
+    <string name="whatsnew_why_body">गतिविधि में दिखता है कि Saathi ने आपसे हाल क्यों पूछा, और हर चेक-इन कैसे खत्म हुआ।</string>
+    <string name="whatsnew_perms_title">ज़रूरत पड़ने पर ही पूछा जाता है</string>
+    <string name="whatsnew_perms_body">हर अनुमति तभी माँगी जाती है जब किसी फ़ीचर को पहली बार उसकी ज़रूरत हो, सेटअप में एक साथ नहीं।</string>
+    <string name="whatsnew_usage_title">इस्तेमाल के आँकड़े अब चालू हैं</string>
+    <string name="whatsnew_done">ठीक है</string>
 </resources>

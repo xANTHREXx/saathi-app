@@ -748,4 +748,28 @@
     <string name="tile_tap_text_name">Tap to text %1$s</string>
     <string name="tile_tap_text_contacts">Tap to text your contacts</string>
     <string name="okay_unlock_first">You\'ll be asked to unlock first.</string>
+    <!-- 0.5: update notification, mandatory update screen, What's New -->
+    <string name="notif_channel_update">Updates</string>
+    <string name="notif_update_title">Saathi %1$s is ready</string>
+    <string name="notif_update_text">Tap to see what\'s new and update.</string>
+    <string name="notif_update_required_title">Update Saathi to %1$s</string>
+    <string name="notif_update_required_text">You need this update to keep using Saathi. Hold for help still works.</string>
+    <string name="update_required_title">Update Saathi to keep going</string>
+    <string name="update_required_body">This version fixes something important, so the rest of the app waits until it\'s installed. Your trips, contacts and settings stay as they are.</string>
+    <string name="update_required_button">Update now</string>
+    <string name="update_downloading_short">Downloading…</string>
+    <string name="update_in_browser">Download in the browser instead</string>
+    <string name="update_required_help">Help still works while you update.</string>
+    <string name="whatsnew_title">What\'s new in Saathi</string>
+    <string name="whatsnew_sub">Learned from testers\' rides, so alarms make sense and your people notice.</string>
+    <string name="whatsnew_reminders_title">Texts keep going until someone answers</string>
+    <string name="whatsnew_reminders_body">If no one taps \"I\'m on it\", Saathi texts your people again every 5 minutes, up to 3 times.</string>
+    <string name="whatsnew_guess_title">Fewer false alarms</string>
+    <string name="whatsnew_guess_body">Saathi waits for your ride to move, and asks \"Going home?\" before it watches a guessed destination.</string>
+    <string name="whatsnew_why_title">See why Saathi rang</string>
+    <string name="whatsnew_why_body">Activity shows what made Saathi check on you, and how each check-in ended.</string>
+    <string name="whatsnew_perms_title">Asked only when needed</string>
+    <string name="whatsnew_perms_body">Each permission is asked the first time a feature needs it, not all at setup.</string>
+    <string name="whatsnew_usage_title">Usage stats are now on</string>
+    <string name="whatsnew_done">Got it</string>
 </resources>

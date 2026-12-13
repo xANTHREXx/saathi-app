@@ -1,5 +1,29 @@
 # Changelog & Agent Reference
 
+## [0.5] - 2026-12-13: Mandatory updates, update notification, What's New, usage stats on by default
+
+### What she gets
+- **What's New sheet** once after an update (never after a fresh install): the four changes since 0.4, with
+  drawn header art (`StarCloth`: the trip line on ajrakh-star cloth) and the usage-stats switch right there.
+- **Usage stats are on by default.** New installs, and older installs that were never asked, start on. Anyone
+  who was asked on the after-first-trip card and left them off keeps that. Onboarding events held under the
+  old "off until she agrees" promise are dropped, never sent.
+- **Mandatory updates** (`app_releases.is_mandatory = true`): Home gives way to "Update Saathi to keep going",
+  with no Later. Hold for help stays pinned at the bottom; a trip, alert, check-in or practice brings Home back.
+  If the download fails, she can fetch the same file in the browser.
+- **Update notification:** a 6-hourly background check (`UpdateCheckWorker`, WorkManager, needs a network).
+  Optional releases notify once per version; a mandatory one is ongoing and re-posted (silently while shown)
+  until it's installed. Never posted during a trip, alert or check-in.
+
+### For coding agents: rules to keep
+- `upgrade(settings, versionCode)` in `data/Store.kt` runs once per process start in `SaathiApp`. The usage
+  default is applied once (`usageDefaultSet`), so turning stats off later sticks.
+- `whatsNewSeen` is set to the installed versionCode while she's still in setup. Bump the list in
+  `ui/WhatsNew.kt` (`newIn05`) for the next release, and its strings in `values/`, `values-hi/` and the review sheet.
+- `AppUpdateManager.knownRelease` keeps the last trusted newer release in prefs, so a mandatory one holds
+  offline and between checks. It is cleared when a successful check finds nothing newer.
+- App start never posts the update notification (the process may have started for an alert); only the worker does.
+
 ## [Unreleased] - 2026-10-22: More ways to ask for help, and texts that make silence mean something
 
 ### What she gets
@@ -104,7 +128,7 @@ Future agents working on this codebase should consult this guide to understand h
      - **Timestamps are truncated to the hour (UTC)** before storage (`occurredAt`, `crashedAt`). Invalid, more than 1 day in the future, or older than 30 days are replaced by the server's current time (then truncated). We only ever need hour granularity; do not add finer timestamps.
      - Crash `message` and `stackTrace` pass through `scrub()` (`scrub.ts`): runs of 6+ digits (spaces, dashes, leading `+` allowed) become `[number]`, emails become `[email]`, coordinate pairs with 4+ decimals become `[place]`. Stack-frame line numbers (`MainActivity.kt:123`) are kept.
 2. **Safety Isolation**:
-   - **The updater never blocks help.** `UpdateDialog` is always dismissable (back, outside tap, "Later"), including when `isMandatory` is true; `isMandatory` only changes the wording ("Important update", "This fixes something important. Please update soon."). There is no mandatory mode and no modal she can't leave. Do not add one.
+   - **The updater never blocks help.** An optional update (`UpdateDialog`) is always dismissable. Since 0.5 a mandatory one (`is_mandatory`) replaces Home with `UpdateRequired`, which has no Later but keeps the Hold for help row pinned at its bottom; the help tile, power presses, check-ins and alerts are untouched, and Home comes back whenever a trip, alert, check-in or practice runs. Never put help behind an update. (0.4 and older only change the dialog's wording.)
    - The prompt appears only on Home: never during setup, and never while `TripState.ui` shows `onTrip`, `alertActive`, a pending check-in (`checkInEndsAtMs != null`) or a `practice`. If any of these start while the dialog is open it closes itself. A finished, verified download stays in the cache and is picked up again from Settings > App > Check for updates.
    - Crash saving is strictly non-blocking and wrapped in `runCatching` before delegating to Android's default handler.
 3. **Free Tier / Storage Cost**:
