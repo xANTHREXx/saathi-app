@@ -15,3 +15,12 @@ captures/
 
 # Local working media, too large for the repo
 demo-video/
+
+# Local AI tool and agent skill files
+.impeccable/
+docs/superpowers/
+.claude/
+.agents/
+.hyperframes/
+AGENTS.md
+CLAUDE.md
